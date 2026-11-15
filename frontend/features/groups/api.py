@@ -98,5 +98,23 @@ async def search_healthsites(token: str, data: dict):
     return await _post("/api/healthsites/search", data, token=token)
 
 
-async def import_healthsite(token: str, facility: dict, role: str = "technician"):
-    return await _post("/api/healthsites/import", {"facility": facility, "role": role}, token=token)
+async def import_healthsite(token: str, facility: dict, role: str = "technician",
+                            admin_email: str = ""):
+    body = {"facility": facility, "role": role}
+    if admin_email:
+        body["admin_email"] = admin_email
+    return await _post("/api/healthsites/import", body, token=token)
+
+
+# ── Invitations (someone invited the caller to an organization) ─────────────
+
+async def get_my_invitations(token: str):
+    return await _get("/api/organizations/my_invitations", token=token)
+
+
+async def accept_invitation(token: str, invitation_id: str):
+    return await _post(f"/api/organizations/invitations/{invitation_id}/accept", {}, token=token)
+
+
+async def decline_invitation(token: str, invitation_id: str):
+    return await _post(f"/api/organizations/invitations/{invitation_id}/decline", {}, token=token)

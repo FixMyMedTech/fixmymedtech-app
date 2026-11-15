@@ -25,8 +25,73 @@ function pickHS(el){
   document.getElementById('hs-country').value = el.dataset.country || '';
   document.getElementById('hs-region').value = el.dataset.region || '';
   document.getElementById('hs-address').value = el.dataset.address || '';
+  document.getElementById('hs-fac-lat').value = el.dataset.lat || '';
+  document.getElementById('hs-fac-lng').value = el.dataset.lng || '';
   document.getElementById('hs-existing-org-id').value = el.dataset.existingOrgId || '';
   document.getElementById('hs-submit').disabled = false;
+  // Inviting an administrator only applies when adding a new facility,
+  // not when asking to join one that is already registered.
+  var wrap = document.getElementById('hs-admin-wrap');
+  if (wrap) {
+    var joining = !!el.dataset.existingOrgId;
+    wrap.style.display = joining ? 'none' : '';
+    var em = document.getElementById('hs-admin-email');
+    if (em && joining) em.value = '';
+  }
+}
+function toggleNewFacility(show){
+  var box = document.getElementById('hs-create');
+  if (!box) return;
+  var open = (show === undefined) ? (box.style.display === 'none') : show;
+  box.style.display = open ? '' : 'none';
+  if (open) {
+    var n = document.getElementById('hs-new-name');
+    var q = document.getElementById('hs-q');
+    if (n && q && !n.value.trim()) n.value = q.value.trim();
+    if (n) n.focus();
+    box.scrollIntoView({block: 'nearest'});
+    captureNewFacilityLocation();
+  }
+}
+// GPS for a new facility: the search location if one was set, otherwise
+// the browser's current position (the user is usually at the facility).
+function captureNewFacilityLocation(force){
+  var lat = document.getElementById('hs-new-lat');
+  var lng = document.getElementById('hs-new-lng');
+  var status = document.getElementById('hs-new-loc');
+  if (!lat || !lng) return;
+  function show(){
+    if (!status) return;
+    status.textContent = (lat.value && lng.value)
+      ? status.dataset.ok.replace('{coords}', (+lat.value).toFixed(5) + ', ' + (+lng.value).toFixed(5))
+      : status.dataset.none;
+  }
+  if (!force && lat.value && lng.value) { show(); return; }
+  var sLat = document.getElementById('hs-lat'), sLng = document.getElementById('hs-lng');
+  if (!force && sLat && sLng && sLat.value.trim() && sLng.value.trim()) {
+    lat.value = sLat.value.trim(); lng.value = sLng.value.trim(); show(); return;
+  }
+  if (!navigator.geolocation) { show(); return; }
+  if (status) status.textContent = status.dataset.wait;
+  navigator.geolocation.getCurrentPosition(function(p){
+    lat.value = p.coords.latitude.toFixed(6);
+    lng.value = p.coords.longitude.toFixed(6);
+    show();
+  }, function(){ show(); }, {enableHighAccuracy: true, timeout: 15000});
+}
+// The creator cannot be admin when inviting an administrator: switch the
+// role away from admin and disable that option while an email is typed.
+function syncCreatorRole(){
+  var em = document.getElementById('hs-new-admin-email');
+  var sel = document.getElementById('hs-new-role');
+  if (!em || !sel) return;
+  var inviting = em.value.trim() !== '';
+  var adminOpt = sel.querySelector('option[value="admin"]');
+  if (adminOpt) adminOpt.disabled = inviting;
+  if (inviting && sel.value === 'admin') sel.value = 'technician';
+  if (!inviting && sel.dataset.touched !== '1') sel.value = 'admin';
+  var note = document.getElementById('hs-new-role-note');
+  if (note) note.style.display = inviting ? '' : 'none';
 }
 document.addEventListener('submit', function(e){
   var f = e.target;
@@ -218,6 +283,59 @@ def _pending_request_cards(requests, _):
     return [_pending_request_card(r, _) for r in requests]
 
 
+ROLE_LABEL_KEYS = {
+    "admin": "role.admin",
+    "technician": "signup.role_technician",
+    "clinical_staff": "signup.role_clinical",
+    "engineering_staff": "role.engineering_staff",
+}
+
+
+async def _my_invitations(token: str) -> list:
+    try:
+        return await groups_api.get_my_invitations(token)
+    except Exception:
+        return []
+
+
+def _invitation_card(inv: dict, _):
+    role = _(ROLE_LABEL_KEYS.get(inv.get("role", ""), inv.get("role", "")))
+    who = inv.get("invited_by_name") or ""
+    text = (_("groups.invitation_desc").format(inviter=who, role=role) if who
+            else _("groups.invitation_desc_anon").format(role=role))
+    inv_id = inv["id"]
+    return Div(
+        Div(
+            Div(
+                H3(inv.get("organization_name", ""), style="margin:0 0 4px 0;font-size:1.1rem;"),
+                P(text, style="color:var(--c-text-3);font-size:0.85rem;margin:0;"),
+                style="flex:1;min-width:0;",
+            ),
+            Span(_("groups.invitation_badge"), cls="badge badge-blue", style="flex-shrink:0;"),
+            style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;",
+        ),
+        Div(
+            Form(Button(_("groups.accept_btn"), type="submit", cls="btn btn-primary btn-sm"),
+                 method="post", action=f"/groups/invitations/{inv_id}/accept"),
+            Form(Button(_("groups.decline_btn"), type="submit", cls="btn btn-secondary btn-sm"),
+                 method="post", action=f"/groups/invitations/{inv_id}/decline"),
+            style="display:flex;gap:8px;margin-top:12px;",
+        ),
+        cls="card",
+        style="border-left:3px solid var(--c-primary);",
+    )
+
+
+def _invitation_cards(invitations, _):
+    if not invitations:
+        return ""
+    return Div(
+        H2(_("groups.invitations_heading"), style="font-size:1rem;margin:0;"),
+        *[_invitation_card(i, _) for i in invitations],
+        style="display:flex;flex-direction:column;gap:12px;",
+    )
+
+
 def _org_dialog(_):
     return Dialog(
         Div(
@@ -315,11 +433,13 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
                           data_osm_id=fac.get("osm_id", ""), data_osm_type=fac.get("osm_type", ""),
                           data_name=fac.get("name", ""), data_country=fac.get("country", ""),
                           data_region=fac.get("region", ""), data_address=fac.get("address", ""),
+                          data_lat=fac.get("lat") or "", data_lng=fac.get("lng") or "",
                           data_existing_org_id=fac.get("existing_org_id", ""),
                           style="margin-right:10px;"),
                     Span(fac.get("name", ""), style="font-weight:600;"),
                     Span(meta, style="color:var(--c-text-3);font-size:0.8rem;"),
-                    Span(_("groups.already_imported"), cls="badge badge-gray", style="margin-left:8px;"),
+                    Span(_("groups.registered_badge") if fac.get("registered") else _("groups.already_imported"),
+                         cls="badge badge-gray", style="margin-left:8px;"),
                     style="display:flex;align-items:center;padding:8px 10px;border-radius:8px;background:var(--c-green-lt,#eefaf3);margin-bottom:6px;cursor:pointer;",
                 )
             )
@@ -330,6 +450,7 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
                       data_osm_id=fac.get("osm_id", ""), data_osm_type=fac.get("osm_type", ""),
                       data_name=fac.get("name", ""), data_country=fac.get("country", ""),
                       data_region=fac.get("region", ""), data_address=fac.get("address", ""),
+                          data_lat=fac.get("lat") or "", data_lng=fac.get("lng") or "",
                       style="margin-right:10px;"),
                 Span(fac.get("name", ""), style="font-weight:600;"),
                 Span(meta, style="color:var(--c-text-3);font-size:0.8rem;"),
@@ -349,6 +470,8 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
             Input(type="hidden", name="country", id="hs-country"),
             Input(type="hidden", name="region", id="hs-region"),
             Input(type="hidden", name="address", id="hs-address"),
+            Input(type="hidden", name="lat", id="hs-fac-lat"),
+            Input(type="hidden", name="lng", id="hs-fac-lng"),
             Input(type="hidden", name="existing_org_id", id="hs-existing-org-id"),
             Label(_("signup.role_label"), for_="hs-role", cls="label",
                   style="display:block;margin-top:10px;"),
@@ -357,6 +480,15 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
                 Option(_("signup.role_clinical"), value="clinical_staff"),
                 Option(_("role.engineering_staff"), value="engineering_staff"),
                 name="role", id="hs-role", cls="input"
+            ),
+            Div(
+                Label(_("groups.import_invite_label"), for_="hs-admin-email", cls="label",
+                      style="display:block;margin-top:10px;"),
+                Input(type="email", name="admin_email", id="hs-admin-email", cls="input",
+                      placeholder="admin@example.org", autocomplete="off"),
+                P(_("groups.invite_admin_help"),
+                  style="color:var(--c-text-3);font-size:0.78rem;margin:4px 0 0 0;"),
+                id="hs-admin-wrap",
             ),
             Button(_("groups.add_selected_btn"), type="submit", id="hs-submit", disabled=True,
                    cls="btn btn-primary btn-sm", style="margin-top:12px;"),
@@ -367,15 +499,121 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
     )
 
 
+FACILITY_TYPE_KEYS = (
+    ("hospital", "groups.type_hospital"),
+    ("clinic", "groups.type_clinic"),
+    ("health_centre", "groups.type_health_centre"),
+    ("lab", "groups.type_lab"),
+)
+
+
+def _new_facility_form(_, create_url, values=None, confirm=False, open_=False):
+    """The "my facility is not in the list" form: create a facility and,
+    optionally, invite the person who will administer it."""
+    v = values or {}
+    inviting = bool((v.get("admin_email") or "").strip())
+    role = v.get("creator_role") or ("technician" if inviting else "admin")
+    if inviting and role == "admin":
+        role = "technician"
+
+    def field(label, *inner, for_=None):
+        return Div(Label(label, cls="label", for_=for_),
+                   Div(*inner, style="display:flex;flex-direction:column;"),
+                   cls="form-group", style="margin-bottom:10px;")
+
+    role_options = [
+        Option(_("role.admin"), value="admin", selected=(role == "admin"), disabled=inviting),
+        Option(_("signup.role_technician"), value="technician", selected=(role == "technician")),
+        Option(_("signup.role_clinical"), value="clinical_staff", selected=(role == "clinical_staff")),
+        Option(_("role.engineering_staff"), value="engineering_staff",
+               selected=(role == "engineering_staff")),
+    ]
+
+    return Div(
+        H4(_("groups.create_title"), style="margin:0 0 4px 0;font-size:0.95rem;"),
+        P(_("groups.create_desc"), style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 10px 0;"),
+        Form(
+            field(_("groups.name"),
+                  Input(name="name", id="hs-new-name", cls="input", required=True,
+                        value=v.get("name", ""), placeholder=_("groups.site_name_placeholder")),
+                  for_="hs-new-name"),
+            Div(
+                field(_("groups.type"),
+                      Select(*[Option(_(k), value=val, selected=(v.get("type", "clinic") == val))
+                               for val, k in FACILITY_TYPE_KEYS],
+                             name="type", id="hs-new-type", cls="input"),
+                      for_="hs-new-type"),
+                field(_("groups.country"),
+                      Input(name="country", id="hs-new-country", cls="input",
+                            value=v.get("country", "")),
+                      for_="hs-new-country"),
+                cls="form-row",
+            ),
+            field(_("groups.city_label"),
+                  Input(name="address", id="hs-new-address", cls="input",
+                        value=v.get("address", ""), placeholder=_("groups.address_placeholder")),
+                  for_="hs-new-address"),
+            Input(type="hidden", name="latitude", id="hs-new-lat", value=v.get("latitude", "")),
+            Input(type="hidden", name="longitude", id="hs-new-lng", value=v.get("longitude", "")),
+            Div(
+                Span("", id="hs-new-loc", aria_live="polite",
+                     data_ok=_("groups.location_captured"), data_none=_("groups.location_missing"),
+                     data_wait=_("groups.location_waiting"),
+                     style="color:var(--c-text-3);font-size:0.8rem;"),
+                Button(_("groups.location_retry"), type="button", cls="btn btn-secondary btn-sm",
+                       onclick="captureNewFacilityLocation(true)"),
+                style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;",
+            ),
+            Fieldset(
+                Legend(_("groups.invite_admin_heading"),
+                       style="font-size:0.85rem;font-weight:600;padding:0 4px;"),
+                field(_("groups.admin_email_label"),
+                      Input(type="email", name="admin_email", id="hs-new-admin-email", cls="input",
+                            value=v.get("admin_email", ""), placeholder="admin@example.org",
+                            autocomplete="off", oninput="syncCreatorRole()"),
+                      for_="hs-new-admin-email"),
+                P(_("groups.invite_admin_help"),
+                  style="color:var(--c-text-3);font-size:0.78rem;margin:0 0 10px 0;"),
+                field(_("groups.your_role_label"),
+                      Select(*role_options, name="creator_role", id="hs-new-role", cls="input",
+                             onchange="this.dataset.touched='1'"),
+                      for_="hs-new-role"),
+                P(_("groups.your_role_admin_note"), id="hs-new-role-note",
+                  style="color:var(--c-text-3);font-size:0.78rem;margin:0;"
+                        + ("" if inviting else "display:none;")),
+                style="border:1px solid var(--c-border,#e5e7eb);border-radius:8px;padding:10px 12px;margin:4px 0 10px 0;",
+            ),
+            (Label(Input(type="checkbox", name="confirm_new", value="1", style="margin-right:8px;"),
+                   _("groups.create_anyway"),
+                   style="display:flex;align-items:center;font-size:0.85rem;margin-bottom:10px;")
+             if confirm else None),
+            Button(_("groups.create_facility_btn"), type="submit", cls="btn btn-primary btn-sm"),
+            method="post",
+            action=create_url,
+        ),
+        # Re-opened after an error: refresh the location line once the page's
+        # scripts (GEOLOC_JS) have loaded.
+        (Script("document.addEventListener('DOMContentLoaded', function(){"
+                " if (window.captureNewFacilityLocation) captureNewFacilityLocation(); });")
+         if open_ else None),
+        id="hs-create",
+        style="margin-top:14px;padding-top:12px;border-top:1px solid var(--c-border,#e5e7eb);"
+              + ("" if open_ else "display:none;"),
+    )
+
+
 def _hs_dialog(_, results=None, search=None, error="",
                search_url="/groups/search-healthsites",
                import_url="/groups/import-healthsite",
-               dialog_id="hsDialog"):
-    lat = search[0] if search else ""
-    lng = search[1] if search else ""
+               create_url="/groups/create-healthsite",
+               dialog_id="hsDialog", query="",
+               create_open=False, create_values=None, create_confirm=False):
+    lat = search[0] if search and search[0] is not None else ""
+    lng = search[1] if search and search[1] is not None else ""
     radius = search[2] if search else "2"
 
-    error_msg = P(error, style="color:var(--c-danger);font-size:0.85rem;margin-top:8px;") if error else ""
+    error_msg = P(error, role="alert",
+                  style="color:var(--c-danger);font-size:0.85rem;margin-top:8px;") if error else ""
 
     return Dialog(
         Div(
@@ -383,22 +621,28 @@ def _hs_dialog(_, results=None, search=None, error="",
             P(_("groups.modal_hs_desc"),
               style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 10px 0;"),
             Form(
+                Div(Label(_("groups.search_name_label"), cls="label", for_="hs-q"),
+                    Input(id="hs-q", name="q", type="search", cls="input", value=query,
+                          placeholder=_("groups.search_name_placeholder"), autocomplete="off"),
+                    cls="form-group", style="margin-bottom:10px;"),
+                P(_("groups.search_near_label"),
+                  style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 6px 0;"),
                 Div(
-                    Div(Label(_("groups.latitude"), cls="label"),
+                    Div(Label(_("groups.latitude"), cls="label", for_="hs-lat"),
                         Div(Input(id="hs-lat", name="lat", cls="input", value=lat, placeholder="10.0"),
                             style="display:flex;flex-direction:column;")),
-                    Div(Label(_("groups.longitude"), cls="label"),
+                    Div(Label(_("groups.longitude"), cls="label", for_="hs-lng"),
                         Div(Input(id="hs-lng", name="lng", cls="input", value=lng, placeholder="-70.0"),
                             style="display:flex;flex-direction:column;")),
-                     Div(Label(_("groups.radius"), cls="label"),
-                         Div(Input(id="hs-radius", name="radius_km", cls="input", value=radius, style="max-width:100px;"),
+                    Div(Label(_("groups.radius"), cls="label", for_="hs-radius"),
+                        Div(Input(id="hs-radius", name="radius_km", cls="input", value=radius, style="max-width:100px;"),
                             style="display:flex;flex-direction:column;")),
                     cls="hs-grid",
                 ),
                 Div(
                     Button(_("groups.get_location_btn"), type="button", cls="btn btn-secondary btn-sm",
                            onclick="fillLocation()"),
-                    Button("🔍 " + _("groups.scan_btn"), type="submit", id="hs-scan-btn",
+                    Button("🔍 " + _("groups.search_btn"), type="submit", id="hs-scan-btn",
                            cls="btn btn-primary btn-sm"),
                     style="display:flex;gap:10px;margin-top:14px;",
                 ),
@@ -418,16 +662,118 @@ def _hs_dialog(_, results=None, search=None, error="",
             Div(H5(_("groups.results_heading"), style="margin:14px 0 0 0;font-size:0.9rem;")
                 if results is not None else ""),
             _hs_results(results, _, search, import_url=import_url) if results is not None else "",
+            Button("＋ " + _("groups.not_in_list_btn"), type="button",
+                   cls="btn btn-secondary btn-sm", style="margin-top:14px;",
+                   onclick="toggleNewFacility()", aria_controls="hs-create"),
+            _new_facility_form(_, create_url, values=create_values,
+                               confirm=create_confirm, open_=create_open),
             Div(
                 Button(_("groups.close_btn"), type="button", cls="btn btn-secondary btn-sm",
                        onclick="document.getElementById('" + dialog_id + "').close()"),
                 style="margin-top:14px;",
             ),
-            style="padding:18px;max-width:520px;width:90%;",
+            style="padding:18px;max-width:560px;width:90%;",
         ),
         id=dialog_id,
         style="border:none;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.2);",
     )
+
+
+def _parse_search(q: str, lat: str, lng: str, radius_km: str):
+    """Validate the dialog's search inputs. Returns (payload, search_tuple) or
+    (None, search_tuple) when there is nothing to search for."""
+    q = (q or "").strip()
+    try:
+        lat_f = float(lat) if (lat or "").strip() else None
+        lng_f = float(lng) if (lng or "").strip() else None
+        radius_f = min(max(float(radius_km or 2), 0.1), 2.0)
+    except ValueError:
+        lat_f = lng_f = None
+        radius_f = 2.0
+    has_point = lat_f is not None and lng_f is not None and (lat_f or lng_f)
+    search = (lat_f, lng_f, radius_f)
+    if len(q) < 2 and not has_point:
+        return None, search
+    payload = {"radius_km": radius_f}
+    if q:
+        payload["name"] = q
+    if has_point:
+        payload["lat"], payload["lng"] = lat_f, lng_f
+    return payload, search
+
+
+def facility_coords(lat: str, lng: str) -> dict:
+    """{"lat", "lng"} floats for an import payload, or {} if not given."""
+    try:
+        return {"lat": float(lat), "lng": float(lng)}
+    except (TypeError, ValueError):
+        return {}
+
+
+def _search_error(_, e: Exception) -> str:
+    if isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 503:
+        return _("groups.import_nokey")
+    return _("groups.import_fail")
+
+
+async def create_facility(token: str, _, values: dict) -> dict:
+    """Create a facility from the "not in the list" form, inviting its admin
+    if an email was given. Shared by /groups and the new-device wizard.
+
+    Returns {"ok": True, "org": ..., "flash": ...} or
+            {"ok": False, "error": ..., "results": [...] | None, "confirm": bool}.
+    """
+    name = (values.get("name") or "").strip()
+    if not name:
+        return {"ok": False, "error": _("groups.create_failed"), "results": None, "confirm": False}
+    data = {
+        "name": name,
+        "type": values.get("type") or "clinic",
+        "country": (values.get("country") or "").strip(),
+        "address": (values.get("address") or "").strip(),
+        "confirm_new": bool(values.get("confirm_new")),
+    }
+    try:
+        lat, lng = float(values.get("latitude") or ""), float(values.get("longitude") or "")
+        data["latitude"], data["longitude"] = lat, lng
+    except ValueError:
+        pass
+    admin_email = (values.get("admin_email") or "").strip()
+    if admin_email:
+        data["admin_email"] = admin_email
+        role = values.get("creator_role") or "technician"
+        data["creator_role"] = "technician" if role == "admin" else role
+    try:
+        org = await groups_api.create_healthsite(token, data)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 409:
+            # Same name already registered: show it so they can join it instead.
+            existing = ""
+            try:
+                existing = (e.response.json().get("detail") or {}).get("existing_name", "")
+            except Exception:
+                pass
+            try:
+                found = (await groups_api.search_healthsites(token, {"name": name})).get("facilities", [])
+            except Exception:
+                found = []
+            return {"ok": False, "confirm": True, "results": found,
+                    "error": _("groups.facility_exists").format(name=existing or name)}
+        msg = str(e) if e.response.status_code in (400, 422) else _("groups.create_failed")
+        return {"ok": False, "error": msg, "results": None, "confirm": False}
+    except Exception:
+        import logging
+        logging.getLogger("groups.create_facility").exception("failed to create %r", name)
+        return {"ok": False, "error": _("groups.create_failed"), "results": None, "confirm": False}
+
+    return {"ok": True, "org": org, "flash": _invite_flash(_, org, "groups.facility_created")}
+
+
+def _invite_flash(_, result: dict, base_key: str) -> str:
+    invited = result.get("invited")
+    if not invited:
+        return _(base_key)
+    return _("groups.facility_invited").format(email=invited)
 
 
 def _action_buttons(_):
@@ -449,10 +795,13 @@ def _sort_orgs(orgs):
     )
 
 
-async def _build_page(req, token, lang, orgs, *, results=None, search=None, error="", open_hs=False, source="", requests=None):
+async def _build_page(req, token, lang, orgs, *, results=None, search=None, error="", open_hs=False, source="", requests=None,
+                      invitations=None, query="", create_open=False, create_values=None, create_confirm=False):
     _ = make_t(lang)
 
     requests = requests or []
+    if invitations is None:
+        invitations = await _my_invitations(token)
 
     empty = Div(
         Div("🏥", style="width:56px;height:56px;background:var(--c-blue-lt);color:var(--c-primary);border-radius:50%;font-size:1.4rem;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"),
@@ -461,9 +810,12 @@ async def _build_page(req, token, lang, orgs, *, results=None, search=None, erro
         style="text-align:center;padding:40px 24px;"
     )
 
+    invitation_block = _invitation_cards(invitations, _)
+
     if not orgs and not requests:
         body = Div(
             _flash(req),
+            invitation_block,
             empty,
             style="display:flex;flex-direction:column;gap:14px;max-width:760px;",
         )
@@ -500,6 +852,7 @@ async def _build_page(req, token, lang, orgs, *, results=None, search=None, erro
 
         body = Div(
             _flash(req),
+            invitation_block,
             Div(*pills, cls="toolbar"),
             cards,
             style="display:flex;flex-direction:column;gap:14px;max-width:760px;",
@@ -518,7 +871,9 @@ async def _build_page(req, token, lang, orgs, *, results=None, search=None, erro
         ),
         body,
         _org_dialog(_),
-        _hs_dialog(_, results=results, search=search, error=error),
+        _hs_dialog(_, results=results, search=search, error=error, query=query,
+                   create_open=create_open, create_values=create_values,
+                   create_confirm=create_confirm),
         *scripts,
     )
     return page_shell(content, current="/groups", title=_("title.groups"), lang=lang)
@@ -603,7 +958,7 @@ async def post(req, name: str = "", type: str = "hospital", country: str = "",
 
 
 @rt("/groups/search-healthsites")
-async def post(req, lat: str = "", lng: str = "", radius_km: str = "20"):
+async def post(req, q: str = "", lat: str = "", lng: str = "", radius_km: str = "2"):
     token, redirect = auth_helper.require_auth(req)
     if redirect:
         return redirect
@@ -612,44 +967,82 @@ async def post(req, lat: str = "", lng: str = "", radius_km: str = "20"):
     _ = make_t(lang)
 
     try:
-        lat_f = float(lat or 0)
-        lng_f = float(lng or 0)
-        radius_f = min(max(float(radius_km or 0), 0.1), 2.0)
-    except ValueError:
-        return RedirectResponse("/groups", status_code=302)
+        orgs = await groups_api.get_my_organizations(token)
+    except Exception:
+        orgs = []
 
-    if not lat_f or not lng_f:
-        return RedirectResponse("/groups", status_code=302)
+    payload, search = _parse_search(q, lat, lng, radius_km)
+    if payload is None:
+        return await _build_page(req, token, lang, orgs, search=search, query=q,
+                                 error=_("groups.search_need_input"), open_hs=True)
+    try:
+        data = await groups_api.search_healthsites(token, payload)
+        return await _build_page(req, token, lang, orgs,
+                                 results=data.get("facilities", []),
+                                 search=search, query=q, open_hs=True)
+    except Exception as e:
+        err = _search_error(_, e)
+    return await _build_page(req, token, lang, orgs, search=search, query=q, error=err, open_hs=True)
+
+
+@rt("/groups/create-healthsite")
+async def post(req, name: str = "", type: str = "clinic", country: str = "", address: str = "",
+               admin_email: str = "", creator_role: str = "admin", confirm_new: str = "",
+               latitude: str = "", longitude: str = ""):
+    token, redirect = auth_helper.require_auth(req)
+    if redirect:
+        return redirect
+
+    lang = req.session.get("lang", "en")
+    _ = make_t(lang)
+    values = {"name": name, "type": type, "country": country, "address": address,
+              "admin_email": admin_email, "creator_role": creator_role,
+              "confirm_new": confirm_new == "1", "latitude": latitude, "longitude": longitude}
+    result = await create_facility(token, _, values)
+    if result["ok"]:
+        return RedirectResponse(f"/groups?flash={quote(result['flash'])}&ok=1", status_code=303)
 
     try:
         orgs = await groups_api.get_my_organizations(token)
     except Exception:
         orgs = []
+    return await _build_page(req, token, lang, orgs, results=result["results"], query=name,
+                             error=result["error"], open_hs=True, create_open=True,
+                             create_values=values, create_confirm=result["confirm"])
 
-    search = (lat_f, lng_f, radius_f)
+
+@rt("/groups/invitations/{invitation_id}/accept")
+async def post(req, invitation_id: str):
+    token, redirect = auth_helper.require_auth(req)
+    if redirect:
+        return redirect
+    _ = make_t(req.session.get("lang", "en"))
     try:
-        data = await groups_api.search_healthsites(token, {
-            "lat": lat_f, "lng": lng_f, "radius_km": radius_f,
-        })
-        return await _build_page(req, token, lang, orgs,
-                                 results=data.get("facilities", []),
-                                 search=search, open_hs=True)
-    except httpx.HTTPStatusError as e:
-        if e.response.status_code == 503:
-            err = _("groups.import_nokey")
-        elif e.response.status_code == 502:
-            err = _("groups.import_fail")
-        else:
-            err = _("groups.import_fail")
+        result = await groups_api.accept_invitation(token, invitation_id)
     except Exception:
-        err = _("groups.import_fail")
-    return await _build_page(req, token, lang, orgs, search=search, error=err, open_hs=True)
+        return RedirectResponse(f"/groups?flash={quote(_('groups.invitation_failed'))}", status_code=303)
+    msg =_("groups.invitation_accepted").format(name=result.get("name", ""))
+    return RedirectResponse(f"/groups?flash={quote(msg)}&ok=1", status_code=303)
+
+
+@rt("/groups/invitations/{invitation_id}/decline")
+async def post(req, invitation_id: str):
+    token, redirect = auth_helper.require_auth(req)
+    if redirect:
+        return redirect
+    _ = make_t(req.session.get("lang", "en"))
+    try:
+        await groups_api.decline_invitation(token, invitation_id)
+    except Exception:
+        return RedirectResponse(f"/groups?flash={quote(_('groups.invitation_failed'))}", status_code=303)
+    return RedirectResponse(f"/groups?flash={quote(_('groups.invitation_declined'))}&ok=1", status_code=303)
 
 
 @rt("/groups/import-healthsite")
 async def post(req, osm_id: str = "", osm_type: str = "", name: str = "",
                country: str = "", region: str = "", address: str = "",
-               role: str = "technician", existing_org_id: str = ""):
+               role: str = "technician", existing_org_id: str = "", admin_email: str = "",
+               lat: str = "", lng: str = ""):
     token, redirect = auth_helper.require_auth(req)
     if redirect:
         return redirect
@@ -682,18 +1075,24 @@ async def post(req, osm_id: str = "", osm_type: str = "", name: str = "",
         facility["region"] = region.strip()
     if address.strip():
         facility["address"] = address.strip()
+    facility.update(facility_coords(lat, lng))
 
     if not facility["osm_id"] or not facility["name"]:
         return RedirectResponse("/groups", status_code=302)
 
     try:
-        result = await groups_api.import_healthsite(token, facility, role=role)
+        result = await groups_api.import_healthsite(token, facility, role=role,
+                                                    admin_email=admin_email.strip())
         if result.get("added"):
-            return RedirectResponse(f"/groups?flash={_('groups.import_added')}&ok=1", status_code=302)
-        return RedirectResponse(f"/groups?flash={_('groups.import_dup')}", status_code=302)
+            msg = quote(_invite_flash(_, result, "groups.import_added"))
+            return RedirectResponse(f"/groups?flash={msg}&ok=1", status_code=302)
+        return RedirectResponse(f"/groups?flash={quote(_('groups.import_dup'))}", status_code=302)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code in (400, 409, 422):
+            return RedirectResponse(f"/groups?flash={quote(str(e))}", status_code=302)
     except Exception:
         pass
-    return RedirectResponse(f"/groups?flash={_('groups.import_fail')}", status_code=302)
+    return RedirectResponse(f"/groups?flash={quote(_('groups.import_fail'))}", status_code=302)
 
 
 async def _get_me_data(token: str):

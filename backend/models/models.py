@@ -86,6 +86,9 @@ class Organization(Base):
     # healthsites.io link: each organization IS a facility/site
     osm_id          = Column(Text)
     osm_type        = Column(Text)
+    # GPS position (migration 030); NULL for older rows
+    latitude        = Column(Float)
+    longitude       = Column(Float)
     source          = Column(Text, default="app", nullable=False)
     created_at      = Column(DateTime(timezone=True), server_default=func.now())
     updated_at      = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -208,6 +211,42 @@ class OrgJoinRequest(Base):
 
     def __repr__(self):
         return f"<OrgJoinRequest {self.profile_id} → {self.organization_id} ({self.status})>"
+
+
+class OrgInvitation(Base):
+    """An invitation to join an organization, awaiting the invited person.
+
+    The reverse of OrgJoinRequest: a member invites someone (for example the
+    administrator of a facility they just created) and that person accepts or
+    declines. Only an accepted invitation becomes an OrgUser row.
+
+    invited_by is a plain column (FK declared in SQL only) so Profile gets no
+    second relationship path, the same reasoning as User.invited_by.
+    """
+    __tablename__ = "org_invitations"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('admin', 'technician', 'clinical_staff', 'engineering_staff')",
+            name="org_invitations_role_check"
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'accepted', 'declined', 'cancelled')",
+            name="org_invitations_status_check"
+        ),
+        {"schema": SCHEMA},
+    )
+
+    id              = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id", ondelete="CASCADE"), nullable=False)
+    profile_id      = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.profiles.id", ondelete="CASCADE"), nullable=False)
+    role            = Column(Text, nullable=False, default="admin")
+    status          = Column(Text, nullable=False, default="pending")
+    invited_by      = Column(UUID(as_uuid=True))
+    created_at      = Column(DateTime(timezone=True), server_default=func.now())
+    responded_at    = Column(DateTime(timezone=True))
+
+    def __repr__(self):
+        return f"<OrgInvitation {self.profile_id} → {self.organization_id} ({self.status})>"
 
 
 # ══════════════════════════════════════════════════════════════

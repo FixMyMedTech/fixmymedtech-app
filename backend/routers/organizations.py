@@ -9,7 +9,8 @@ from sqlalchemy.orm import selectinload
 
 from utils.profile import get_current_profile
 from config.db_config import get_db
-from models.models import Organization, Profile, OrgUser, OrgJoinRequest, User, Device
+from models.models import Organization, Profile, OrgUser, OrgJoinRequest, OrgInvitation, User, Device
+from utils.invitations import find_or_create_user, password_setup_token
 
 router = APIRouter()
 
@@ -58,6 +59,8 @@ async def list_organizations(db: AsyncSession = Depends(get_db)):
             "country": o.country,
             "region": o.region,
             "address": o.address,
+            "latitude": o.latitude,
+            "longitude": o.longitude,
             "type": o.type,
             "contact_email": o.contact_email,
             "osm_id": o.osm_id,
@@ -96,6 +99,8 @@ async def get_my_organizations(
             "country": o.country,
             "region": o.region,
             "address": o.address,
+            "latitude": o.latitude,
+            "longitude": o.longitude,
             "type": o.type,
             "contact_email": o.contact_email,
             "osm_id": o.osm_id,
@@ -203,6 +208,117 @@ async def my_join_requests(
         }
         for req, org in result.all()
     ]
+
+
+# ── invitations (a member invites someone; that person accepts) ─────────────
+
+@router.get("/my_invitations")
+async def my_invitations(
+    profile: Profile = Depends(get_current_profile),
+    db: AsyncSession = Depends(get_db),
+):
+    """Pending invitations addressed to the caller."""
+    inviter = Profile.__table__.alias("inviter")
+    result = await db.execute(
+        select(OrgInvitation, Organization, inviter.c.full_name, inviter.c.username)
+        .join(Organization, Organization.id == OrgInvitation.organization_id)
+        .outerjoin(inviter, inviter.c.id == OrgInvitation.invited_by)
+        .where(
+            OrgInvitation.profile_id == profile.id,
+            OrgInvitation.status == "pending",
+        )
+        .order_by(OrgInvitation.created_at)
+    )
+    return [
+        {
+            "id": str(inv.id),
+            "organization_id": str(inv.organization_id),
+            "organization_name": org.name,
+            "type": org.type,
+            "country": org.country,
+            "region": org.region,
+            "address": org.address,
+            "role": inv.role,
+            "invited_by_name": inv_full_name or inv_username or "",
+            "created_at": inv.created_at.isoformat() if inv.created_at else None,
+        }
+        for inv, org, inv_full_name, inv_username in result.all()
+    ]
+
+
+async def _my_pending_invitation(db: AsyncSession, invitation_id: str, profile: Profile) -> OrgInvitation:
+    import uuid as _uuid
+    try:
+        inv_uuid = _uuid.UUID(invitation_id)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="Invalid invitation id")
+    inv = await db.get(OrgInvitation, inv_uuid)
+    # Someone else's invitation reads as missing, not forbidden.
+    if not inv or inv.profile_id != profile.id:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    if inv.status != "pending":
+        raise HTTPException(status_code=409, detail="This invitation was already answered")
+    return inv
+
+
+@router.post("/invitations/{invitation_id}/accept")
+async def accept_invitation(
+    invitation_id: str,
+    profile: Profile = Depends(get_current_profile),
+    db: AsyncSession = Depends(get_db),
+):
+    inv = await _my_pending_invitation(db, invitation_id, profile)
+    membership = await db.scalar(
+        select(OrgUser).where(
+            OrgUser.organization_id == inv.organization_id,
+            OrgUser.profile_id == profile.id,
+        )
+    )
+    if membership:
+        # Already a member (e.g. joined another way): upgrade to the invited
+        # role only if it is admin; never downgrade an existing admin.
+        if inv.role == "admin":
+            membership.role = "admin"
+    else:
+        db.add(OrgUser(
+            profile_id=profile.id,
+            organization_id=inv.organization_id,
+            role=inv.role,
+        ))
+    # Any open join request is now moot.
+    pending_request = await db.scalar(
+        select(OrgJoinRequest).where(
+            OrgJoinRequest.organization_id == inv.organization_id,
+            OrgJoinRequest.profile_id == profile.id,
+            OrgJoinRequest.status == "pending",
+        )
+    )
+    if pending_request:
+        pending_request.status = "approved"
+        pending_request.reviewed_at = func.now()
+    inv.status = "accepted"
+    inv.responded_at = func.now()
+    org_name = await db.scalar(select(Organization.name).where(Organization.id == inv.organization_id))
+    await db.commit()
+    return {
+        "message": "Invitation accepted",
+        "organization_id": str(inv.organization_id),
+        "name": org_name,
+        "role": inv.role,
+    }
+
+
+@router.post("/invitations/{invitation_id}/decline")
+async def decline_invitation(
+    invitation_id: str,
+    profile: Profile = Depends(get_current_profile),
+    db: AsyncSession = Depends(get_db),
+):
+    inv = await _my_pending_invitation(db, invitation_id, profile)
+    inv.status = "declined"
+    inv.responded_at = func.now()
+    await db.commit()
+    return {"message": "Invitation declined"}
 
 
 @router.get("/{org_id}/join_requests")
@@ -548,21 +664,6 @@ async def add_organization_member(
     return {"message": "Organization member added"}
 
 
-def _username_base(email: str) -> str:
-    local = email.split("@")[0].lower()
-    cleaned = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in local)
-    return (cleaned.strip("._-") or "user")[:60]
-
-
-async def _unique_username(db: AsyncSession, base: str) -> str:
-    candidate = base
-    suffix = 1
-    while await db.scalar(select(Profile.id).where(Profile.username == candidate)):
-        suffix += 1
-        candidate = f"{base}{suffix}"
-    return candidate
-
-
 @router.post("/{org_id}/invite")
 async def invite_organization_member(
     org_id: str,
@@ -593,62 +694,27 @@ async def invite_organization_member(
     if not await db.scalar(select(Organization.id).where(Organization.id == org_uuid)):
         raise HTTPException(status_code=404, detail="Organization not found")
 
-    # Case-insensitive: avoids a unique-constraint error on legacy mixed-case rows.
-    user = await db.scalar(select(User).where(func.lower(User.email) == email))
-    created_user = False
-
-    if user:
+    existing = await db.scalar(select(User).where(func.lower(User.email) == email))
+    if existing:
         already_member = await db.scalar(
             select(OrgUser.id).where(
                 OrgUser.organization_id == org_uuid,
-                OrgUser.profile_id == user.id,
+                OrgUser.profile_id == existing.id,
             )
         )
         if already_member:
             raise HTTPException(status_code=409, detail="User is already an organization member")
-    else:
-        from pwdlib import PasswordHash
-        from pwdlib.hashers.bcrypt import BcryptHasher
-        user = User(
-            email=email,
-            hashed_password=PasswordHash(hashers=[BcryptHasher()]).hash(_uuid.uuid4().hex),
-            is_active=True,
-            is_superuser=False,
-            # The emailed link authenticates them, so no separate verification step.
-            is_verified=True,
-            full_name=email.split("@")[0].replace(".", " ").title(),
-            # Credit only the person who created the account. Re-inviting
-            # someone who already exists must not rewrite their attribution.
-            invited_by=profile.id,
-        )
-        db.add(user)
-        await db.flush()
-        db.add(Profile(
-            id=user.id,
-            username=await _unique_username(db, _username_base(email)),
-            full_name=user.full_name,
-        ))
-        created_user = True
+    user, created_user = await find_or_create_user(db, email, profile)
 
     db.add(OrgUser(profile_id=user.id, organization_id=org_uuid, role=body.role))
     await db.commit()
 
-    # Password-setup link, using the fastapi-users reset-password contract.
-    from fastapi_users.jwt import generate_jwt
     from config.email import send_invitation_email
-    from config.users import FRONTEND_URL, JWT_SECRET, _password_helper
+    from config.users import FRONTEND_URL
 
     email_sent = True
     try:
-        token = generate_jwt(
-            {
-                "sub": str(user.id),
-                "password_fgpt": _password_helper.hash(user.hashed_password),
-                "aud": "fastapi-users:reset",
-            },
-            JWT_SECRET,
-            3600,
-        )
+        token = password_setup_token(user)
         await send_invitation_email(email, token, FRONTEND_URL)
     except Exception:
         import logging

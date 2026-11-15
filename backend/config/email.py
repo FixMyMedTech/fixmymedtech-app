@@ -118,6 +118,46 @@ async def send_invitation_email(email: str, token: str, base_url: str) -> None:
     await send_message("You've been invited to FixMyMedTech", [email], html)
 
 
+_ROLE_LABELS = {
+    "admin": "administrator",
+    "technician": "technician",
+    "clinical_staff": "clinical staff member",
+    "engineering_staff": "biomedical engineer",
+}
+
+
+async def send_org_invitation_email(
+    email: str,
+    *,
+    org_name: str,
+    role: str,
+    inviter_name: str,
+    base_url: str,
+    setup_token: str | None = None,
+) -> None:
+    """Invitation to join an organization, to accept after logging in.
+
+    A new account gets a password-setup link (reset-password contract); an
+    existing account gets a link to the organizations page, where the pending
+    invitation can be accepted or declined.
+    """
+    base = base_url.rstrip("/")
+    if setup_token:
+        link = f"{base}/reset-password?token={setup_token}"
+    else:
+        link = f"{base}/groups"
+    html = _render(
+        "email_org_invitation.html",
+        link=link,
+        email=email,
+        org_name=org_name,
+        role_label=_ROLE_LABELS.get(role, role),
+        inviter_name=inviter_name,
+        new_account=bool(setup_token),
+    )
+    await send_message(f"Invitation to join {org_name} on FixMyMedTech", [email], html)
+
+
 async def send_welcome_email(email: str, full_name: str) -> None:
     html = (
         f"<h2>Welcome to FixMyMedTech!</h2>"

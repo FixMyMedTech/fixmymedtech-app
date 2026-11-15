@@ -20,7 +20,10 @@ from components import *
 from i18n import t as make_t
 
 from components import page_shell, status_badge, fmt_date
-from features.groups.pages.groups_page import GEOLOC_JS, _hs_dialog
+from features.groups.pages.groups_page import (
+    GEOLOC_JS, _hs_dialog, _invite_flash, _parse_search, _search_error, create_facility,
+    facility_coords,
+)
 from features.documents.components import DOCS_CSS, ifixit_picker
 from features.documents.pages import attach_selected
 from posthog_client import posthog_client
@@ -72,9 +75,17 @@ def _default_org_id(orgs, selected: str = ""):
     healthsite they just picked. Pending orgs are never admin, so they cannot
     win this default unless nothing else applies."""
     ids = {o["id"] for o in orgs}
-    for o in orgs:
-        if o.get("role") == "admin" and not o.get("pending"):
+    admin_orgs = [o for o in orgs if o.get("role") == "admin" and not o.get("pending")]
+    # Prefer the user's maintenance (engineering) org, then any other admin org
+    # that is not the healthsite just picked (e.g. a clinic they just created).
+    for o in admin_orgs:
+        if o.get("type") == "engineering":
             return o["id"]
+    for o in admin_orgs:
+        if o["id"] != selected:
+            return o["id"]
+    for o in admin_orgs:
+        return o["id"]
     if selected and selected in ids:
         return selected
     return ""
@@ -707,7 +718,8 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
 
 
 def _build_page(req, lang, device_id, form, orgs, *, results=None, search=None, error="",
-                open_hs=False, selected=""):
+                open_hs=False, selected="", query="", create_open=False, create_values=None,
+                create_confirm=False):
     _ = make_t(lang)
 
     flash = ""
@@ -727,69 +739,95 @@ def _build_page(req, lang, device_id, form, orgs, *, results=None, search=None, 
         _hs_dialog(_, results=results, search=search, error=error,
                    search_url=f"/device/{device_id}/new/search-healthsites",
                    import_url=f"/device/{device_id}/new/import-healthsite",
-                   dialog_id="hsDialog"),
+                   create_url=f"/device/{device_id}/new/create-healthsite",
+                   dialog_id="hsDialog", query=query,
+                   create_open=create_open, create_values=create_values,
+                   create_confirm=create_confirm),
         *scripts,
     )
     return page_shell(content, current=f"/device/{device_id}/new", title=_("title.add_device"), lang=lang)
 
 
-@rt("/device/{device_id}/new/search-healthsites")
-async def post(req, device_id: str, lat: str = "", lng: str = "", radius_km: str = "2"):
-    token, redirect = auth_helper.require_auth(req)
-    if redirect: return redirect
-
-    lang = req.session.get("lang", "en")
-    _ = make_t(lang)
-
-    try:
-        lat_f = float(lat or 0)
-        lng_f = float(lng or 0)
-        radius_f = min(max(float(radius_km or 0), 0.1), 2.0)
-    except ValueError:
-        return RedirectResponse(f"/device/{device_id}/new", status_code=302)
-
-    if not lat_f or not lng_f:
-        return RedirectResponse(f"/device/{device_id}/new", status_code=302)
-
+async def _form_and_orgs(req, token, lang, device_id):
+    """The wizard form and the user's orgs, for re-rendering with the dialog open.
+    Returns (form, orgs, redirect); redirect is set when the session expired."""
     try:
         orgs = await org_api.get_my_organizations(token)
         orgs = await _orgs_with_pending(token, orgs)
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 401:
             auth_helper.clear_session(req)
-            return RedirectResponse("/login?expired=1", status_code=302)
+            return None, None, RedirectResponse("/login?expired=1", status_code=302)
         orgs = []
     except Exception:
         orgs = []
-
     form = _device_form(lang, device_id, orgs,
                         selected=req.session.get("last_healthsite", "") or "")
-    search = (lat_f, lng_f, radius_f)
-    try:
-        data = await org_api.search_healthsites(token, {
-            "lat": lat_f, "lng": lng_f, "radius_km": radius_f,
-        })
-        return _build_page(req, lang, device_id, form, orgs,
-                           results=data.get("facilities", []),
-                           search=search, open_hs=True)
-    except httpx.HTTPStatusError as e:
-        if e.response.status_code == 503:
-            err = _("groups.import_nokey")
-        else:
-            err = _("groups.import_fail")
-    except Exception:
-        err = _("groups.import_fail")
-    return _build_page(req, lang, device_id, form, orgs, search=search, error=err, open_hs=True)
+    return form, orgs, None
 
 
-@rt("/device/{device_id}/new/import-healthsite")
-async def post(req, device_id: str, osm_id: str = "", osm_type: str = "", name: str = "",
-               country: str = "", region: str = "", address: str = ""):
+@rt("/device/{device_id}/new/search-healthsites")
+async def post(req, device_id: str, q: str = "", lat: str = "", lng: str = "", radius_km: str = "2"):
     token, redirect = auth_helper.require_auth(req)
     if redirect: return redirect
 
     lang = req.session.get("lang", "en")
     _ = make_t(lang)
+
+    form, orgs, redirect = await _form_and_orgs(req, token, lang, device_id)
+    if redirect: return redirect
+
+    payload, search = _parse_search(q, lat, lng, radius_km)
+    if payload is None:
+        return _build_page(req, lang, device_id, form, orgs, search=search, query=q,
+                           error=_("groups.search_need_input"), open_hs=True)
+    try:
+        data = await org_api.search_healthsites(token, payload)
+        return _build_page(req, lang, device_id, form, orgs,
+                           results=data.get("facilities", []),
+                           search=search, query=q, open_hs=True)
+    except Exception as e:
+        err = _search_error(_, e)
+    return _build_page(req, lang, device_id, form, orgs, search=search, query=q,
+                       error=err, open_hs=True)
+
+
+def _select_and_return(req, device_id: str, org_id: str, flash: str, ok: bool = True):
+    """Back to the wizard with `org_id` pre-selected as the healthsite."""
+    req.session["last_healthsite"] = org_id
+    return RedirectResponse(
+        f"/device/{device_id}/new?selected={quote(org_id)}&flash={quote(flash)}"
+        + ("&ok=1" if ok else ""),
+        status_code=302)
+
+
+@rt("/device/{device_id}/new/import-healthsite")
+async def post(req, device_id: str, osm_id: str = "", osm_type: str = "", name: str = "",
+               country: str = "", region: str = "", address: str = "",
+               role: str = "technician", existing_org_id: str = "", admin_email: str = "",
+               lat: str = "", lng: str = ""):
+    token, redirect = auth_helper.require_auth(req)
+    if redirect: return redirect
+
+    lang = req.session.get("lang", "en")
+    _ = make_t(lang)
+
+    # Facility already on the platform: ask to join it instead of duplicating.
+    # A pending requester can already register a device there.
+    if existing_org_id.strip():
+        org_id = existing_org_id.strip()
+        try:
+            result = await org_api.join_organization(token, org_id, role=role)
+            msg = _("groups.join_added").format(name=result.get("name", ""))
+            return _select_and_return(req, device_id, org_id, msg)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 409:
+                # Already a member or already requested: just select it.
+                return _select_and_return(req, device_id, org_id, str(e), ok=False)
+        except Exception:
+            pass
+        return RedirectResponse(
+            f"/device/{device_id}/new?flash={quote(_('groups.import_fail'))}", status_code=302)
 
     facility = {
         "osm_id": osm_id.strip(),
@@ -801,22 +839,47 @@ async def post(req, device_id: str, osm_id: str = "", osm_type: str = "", name: 
         facility["region"] = region.strip()
     if address.strip():
         facility["address"] = address.strip()
+    facility.update(facility_coords(lat, lng))
 
     if not facility["osm_id"] or not facility["name"]:
         return RedirectResponse(f"/device/{device_id}/new", status_code=302)
 
     try:
-        result = await org_api.import_healthsite(token, facility, role="technician")
+        result = await org_api.import_healthsite(token, facility, role=role,
+                                                 admin_email=admin_email.strip())
         if result.get("added"):
-            selected = result.get("id", "")
-            req.session["last_healthsite"] = selected
-            return RedirectResponse(
-                f"/device/{device_id}/new?selected={selected}&flash={quote(_('groups.import_added'))}&ok=1",
-                status_code=302)
+            return _select_and_return(req, device_id, result.get("id", ""),
+                                      _invite_flash(_, result, "groups.import_added"))
         return RedirectResponse(f"/device/{device_id}/new?flash={quote(_('groups.import_dup'))}", status_code=302)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code in (400, 409, 422):
+            return RedirectResponse(f"/device/{device_id}/new?flash={quote(str(e))}", status_code=302)
     except Exception:
         pass
     return RedirectResponse(f"/device/{device_id}/new?flash={quote(_('groups.import_fail'))}", status_code=302)
+
+
+@rt("/device/{device_id}/new/create-healthsite")
+async def post(req, device_id: str, name: str = "", type: str = "clinic", country: str = "",
+               address: str = "", admin_email: str = "", creator_role: str = "admin",
+               confirm_new: str = "", latitude: str = "", longitude: str = ""):
+    token, redirect = auth_helper.require_auth(req)
+    if redirect: return redirect
+
+    lang = req.session.get("lang", "en")
+    _ = make_t(lang)
+    values = {"name": name, "type": type, "country": country, "address": address,
+              "admin_email": admin_email, "creator_role": creator_role,
+              "confirm_new": confirm_new == "1", "latitude": latitude, "longitude": longitude}
+    result = await create_facility(token, _, values)
+    if result["ok"]:
+        return _select_and_return(req, device_id, result["org"].get("id", ""), result["flash"])
+
+    form, orgs, redirect = await _form_and_orgs(req, token, lang, device_id)
+    if redirect: return redirect
+    return _build_page(req, lang, device_id, form, orgs, results=result["results"], query=name,
+                       error=result["error"], open_hs=True, create_open=True,
+                       create_values=values, create_confirm=result["confirm"])
 
 
 @rt("/device/{device_id}/new")

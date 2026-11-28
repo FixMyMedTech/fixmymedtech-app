@@ -15,7 +15,7 @@ import logging
 
 from models import models
 from config.db_config import engine
-from routers import devices, fault_reports, maintenance_logs, dashboard, auth, oauth, organizations, profile, healthsites, feedback, discord_link, documents
+from routers import devices, fault_reports, maintenance_logs, dashboard, auth, oauth, organizations, profile, healthsites, feedback, discord_link, documents, community
 from routers.admin_email import router as admin_email_router
 from migrations import run_migrations
 from utils.create_superuser import bootstrap_superuser_from_env
@@ -93,9 +93,11 @@ app.include_router(healthsites.router,      prefix="/api/healthsites",       tag
 app.include_router(feedback.router,         prefix="/api/feedback",          tags=["feedback"])
 app.include_router(documents.router,        prefix="/api/documents",         tags=["documents"])
 app.include_router(documents.device_router, prefix="/api/devices",           tags=["documents"])
+app.include_router(community.router,       prefix="/api/community",         tags=["community"])
 
 # ── SQLAdmin (browsable admin UI at /admin) ─────────────────
 from sqladmin import Admin, ModelView
+from wtforms import SelectField
 from admin_auth import AdminAuth
 
 class ProfileAdmin(ModelView, model=models.Profile):
@@ -271,6 +273,26 @@ class FeedbackAdmin(ModelView, model=models.Feedback):
     name_plural = "Feedback"
     icon = "fa-solid fa-comment-dots"
 
+class CommunityJoinRequestAdmin(ModelView, model=models.CommunityJoinRequest):
+    """Requests from the public /join page. The team contacts each person by
+    email and records progress in status and notes."""
+    column_list = [models.CommunityJoinRequest.created_at, models.CommunityJoinRequest.full_name,
+                   models.CommunityJoinRequest.email, models.CommunityJoinRequest.kind,
+                   models.CommunityJoinRequest.country, models.CommunityJoinRequest.city,
+                   models.CommunityJoinRequest.status]
+    column_searchable_list = [models.CommunityJoinRequest.full_name, models.CommunityJoinRequest.email,
+                              models.CommunityJoinRequest.country, models.CommunityJoinRequest.city]
+    column_sortable_list = [models.CommunityJoinRequest.created_at, models.CommunityJoinRequest.status,
+                            models.CommunityJoinRequest.country]
+    column_default_sort = [(models.CommunityJoinRequest.created_at, True)]
+    form_columns = [models.CommunityJoinRequest.status, models.CommunityJoinRequest.notes]
+    form_args = {"status": {"choices": [(v, v) for v in ("new", "contacted", "accepted", "declined")]}}
+    form_overrides = {"status": SelectField}
+    can_create = False
+    name = "Community join request"
+    name_plural = "Community join requests"
+    icon = "fa-solid fa-user-plus"
+
 admin = Admin(
     app, engine=engine, title="FixMyMedTech Admin",
     authentication_backend=AdminAuth(),
@@ -286,6 +308,7 @@ admin.add_view(DocumentAdmin)
 admin.add_view(FaultAdmin)
 admin.add_view(MaintenanceLogAdmin)
 admin.add_view(FeedbackAdmin)
+admin.add_view(CommunityJoinRequestAdmin)
 
 
 @app.get("/health")

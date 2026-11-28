@@ -7,7 +7,7 @@ import httpx
 
 import features.auth.helper as auth_helper
 import features.groups.api as groups_api
-from components import page_shell
+from components import page_shell, page_head, _js_json
 from components import alert as alert_box
 from i18n import t as make_t
 from posthog_client import posthog_client
@@ -23,87 +23,93 @@ function toggleOrgCard(id) {
   var editing = edit.style.display !== 'none';
   display.style.display = editing ? '' : 'none';
   edit.style.display = editing ? 'none' : 'block';
+  var btn = document.getElementById(id + '-btn');
+  if (btn) btn.style.visibility = editing ? '' : 'hidden';
+  if (!editing) { var first = edit.querySelector('input,select'); if (first) first.focus(); }
 }
 """
 
 
-def _edit_button(card_id, _):
-    return Button(_("groups.edit"), type="button", cls="btn btn-secondary btn-sm",
-                  onclick=f"toggleOrgCard('{card_id}')")
+def _card_head(title, card_id, _):
+    return Div(H3(title, style="margin:0;"),
+               Button(_("groups.edit"), type="button", cls="btn btn-secondary btn-sm",
+                      onclick=f"toggleOrgCard('{card_id}')", id=f"{card_id}-btn"),
+               cls="card-title",
+               style="display:flex;justify-content:space-between;align-items:center;")
 
 
-def _edit_row(label, control):
-    return Div(Dt(label), Dd(control), cls="info-row")
+def _info(label, value, _):
+    return Div(Dt(label), Dd(value or _("common.fallback")), cls="info-row")
+
+
+def _field(label, control, for_):
+    return Div(Label(label, cls="label", for_=for_), control, cls="form-group")
+
+
+def _edit_actions(card_id, _):
+    return Div(Button(_("groups.save"), type="submit", cls="btn btn-primary btn-sm"),
+               Button(_("groups.cancel"), type="button", cls="btn btn-secondary btn-sm",
+                      onclick=f"toggleOrgCard('{card_id}')"),
+               style="display:flex;gap:8px;")
 
 
 def _basic_card(org: dict, _):
     card_id = "basic-info"
-    display = Div(
-        Dl(
-            Div(Dt(_("groups.name")), Dd(org.get("name", "")), cls="info-row"),
-            Div(Dt(_("groups.type")), Dd(_(f"groups.type_{org.get('type', 'hospital')}")), cls="info-row"),
-            Div(Dt(_("groups.country")), Dd(org.get("country", "") or _("common.fallback")), cls="info-row"),
-            Div(Dt(_("groups.region")), Dd(org.get("region", "") or _("common.fallback")), cls="info-row"),
-            cls="info-list",
-        ),
-        id=f"{card_id}-display",
+    org_type = org.get("type") or "hospital"
+    display = Dl(
+        _info(_("groups.name"), org.get("name", ""), _),
+        _info(_("groups.type"), _(f"groups.type_{org_type}"), _),
+        _info(_("groups.country"), org.get("country", ""), _),
+        _info(_("groups.region"), org.get("region", ""), _),
+        cls="info-list", style="padding:0;", id=f"{card_id}-display",
     )
     edit = Form(
-        Dl(
-            _edit_row(_("groups.name"), Input(name="name", value=org.get("name", ""), cls="input", style="max-width:260px;")),
-            _edit_row(_("groups.type"), Select(
-                *[Option(_(f"groups.type_{value}"), value=value, selected=(org.get("type") == value))
-                  for value in ORG_TYPES], name="type", cls="input", style="max-width:260px;")),
-            _edit_row(_("groups.country"), Input(name="country", value=org.get("country", ""), cls="input", style="max-width:260px;")),
-            _edit_row(_("groups.region"), Input(name="region", value=org.get("region", "") or "", cls="input", style="max-width:260px;")),
-            cls="info-list",
-        ),
-        Button(_("groups.save"), type="submit", cls="btn btn-primary btn-sm"),
-        Button(_("groups.cancel"), type="button", cls="btn btn-secondary btn-sm",
-               onclick=f"toggleOrgCard('{card_id}')"),
+        _field(_("groups.name"), Input(id="org-name", name="name", required=True, cls="input",
+                                       value=org.get("name", "")), "org-name"),
+        _field(_("groups.type"), Select(
+            *[Option(_(f"groups.type_{value}"), value=value, selected=(org_type == value))
+              for value in ORG_TYPES], id="org-type", name="type", cls="input"), "org-type"),
+        Div(_field(_("groups.country"), Input(id="org-country", name="country", cls="input",
+                                              value=org.get("country", "") or ""), "org-country"),
+            _field(_("groups.region"), Input(id="org-region", name="region", cls="input",
+                                             value=org.get("region", "") or ""), "org-region"),
+            cls="form-row"),
+        _edit_actions(card_id, _),
         method="post", action=f"/groups/{org['id']}/edit",
         id=f"{card_id}-edit", style="display:none;",
     )
-    return Div(
-        Div(H3(_("groups.basic_info"), style="margin:0;"), _edit_button(card_id, _),
-            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"),
-        display, edit, cls="card",
-    )
+    return Div(_card_head(_("groups.basic_info"), card_id, _), display, edit, cls="card")
 
 
 def _contact_card(org: dict, _):
     card_id = "contact-info"
-    email = org.get("contact_email", "")
-    display = Div(
-        Dl(
-            Div(Dt(_("groups.address")), Dd(org.get("address", "") or _("common.fallback")), cls="info-row"),
-            Div(Dt(_("groups.contact_email")), Dd(email or _("common.fallback")), cls="info-row"),
-            cls="info-list",
-        ),
-        id=f"{card_id}-display",
+    email = org.get("contact_email", "") or ""
+    display = Dl(
+        _info(_("groups.address"), org.get("address", ""), _),
+        _info(_("groups.contact_email"),
+              A(email, href=f"mailto:{email}") if email else "", _),
+        cls="info-list", style="padding:0;", id=f"{card_id}-display",
     )
     edit = Form(
-        Dl(
-            _edit_row(_("groups.address"), Input(name="address", value=org.get("address", "") or "", cls="input", style="max-width:260px;")),
-            _edit_row(_("groups.contact_email"), Input(name="contact_email", type="email", value=email, cls="input", style="max-width:260px;")),
-            cls="info-list",
-        ),
-        Button(_("groups.save"), type="submit", cls="btn btn-primary btn-sm"),
-        Button(_("groups.cancel"), type="button", cls="btn btn-secondary btn-sm",
-               onclick=f"toggleOrgCard('{card_id}')"),
+        _field(_("groups.address"), Input(id="org-address", name="address", cls="input",
+                                          value=org.get("address", "") or "",
+                                          placeholder=_("groups.address_placeholder")), "org-address"),
+        _field(_("groups.contact_email"), Input(id="org-email", name="contact_email", type="email",
+                                                cls="input", value=email), "org-email"),
+        _edit_actions(card_id, _),
         method="post", action=f"/groups/{org['id']}/edit",
         id=f"{card_id}-edit", style="display:none;",
     )
-    return Div(
-        Div(H3(_("groups.contact"), style="margin:0;"), _edit_button(card_id, _),
-            style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"),
-        display, edit, cls="card",
-    )
+    return Div(_card_head(_("groups.contact"), card_id, _), display, edit, cls="card")
 
 
-def _member_manage_js(org_id):
-    return """
-let amDebounceTimer = null;
+def _member_manage_js(_):
+    strings = {"searching": _("groups.profiles_searching"), "none": _("groups.search_no_results"),
+               "add": _("groups.add"), "error": _("groups.search_error")}
+    return "const AM_T = " + _js_json(strings) + ";" + """
+function amEsc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 
 let amDebounce = null;
 function amOnInput(orgId) {
@@ -118,29 +124,29 @@ async function searchOrgProfiles(orgId) {
   list.innerHTML = '';
   msg.style.display = 'none';
   if (!q.trim()) return;
-  msg.innerHTML = 'Searching…';
+  msg.textContent = AM_T.searching;
   msg.style.display = 'block';
   try {
     const res = await fetch('/groups/' + orgId + '/search?q=' + encodeURIComponent(q), {headers:{'Accept':'application/json'}});
     const data = await res.json();
     msg.style.display = 'none';
-    if (data.error) { msg.innerHTML = data.error; msg.style.display = 'block'; return; }
+    if (data.error) { msg.textContent = data.error; msg.style.display = 'block'; return; }
     if (!data.length) {
-      list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--c-text-3);">No profiles found.</div>';
+      list.innerHTML = '<div style="text-align:center;padding:16px;color:var(--c-text-3);">' + amEsc(AM_T.none) + '</div>';
       return;
     }
     const rows = data.map((p) => {
-      const name = p.full_name || p.username || '';
-      const username = p.username || p.email || '';
+      const name = amEsc(p.full_name || p.username || '');
+      const username = amEsc(p.username || p.email || '');
       return '<div class="card" style="display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;">' +
         '<div style="font-size:0.875rem;flex:1;min-width:0;">' + name +
         (username ? ' <span style="color:var(--c-text-3);">(' + username + ')</span>' : '') + '</div>' +
-        '<a class="btn btn-primary btn-sm" href="/groups/' + orgId + '/members/' + p.id + '/add">Add</a>' +
+        '<a class="btn btn-primary btn-sm" href="/groups/' + encodeURIComponent(orgId) + '/members/' + encodeURIComponent(p.id) + '/add">' + amEsc(AM_T.add) + '</a>' +
         '</div>';
     }).join('');
     list.innerHTML = rows;
   } catch (e) {
-    msg.innerHTML = 'Error searching.';
+    msg.textContent = AM_T.error;
     msg.style.display = 'block';
   }
 }
@@ -183,14 +189,14 @@ def _invite_member_dialog(_, org_id):
               style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 14px 0;"),
             Form(
                 Div(
-                    Label(_("groups.invite_email"), for_="invite-email", style="font-size:0.8rem;color:var(--c-text-3);"),
+                    Label(_("groups.invite_email"), for_="invite-email", cls="label"),
                     Input(id="invite-email", name="email", type="email", required=True,
                           cls="input", placeholder=_("groups.invite_email_placeholder"),
                           style="width:100%;margin-top:4px;"),
                     style="margin-bottom:12px;",
                 ),
                 Div(
-                    Label(_("groups.member_role"), for_="invite-role", style="font-size:0.8rem;color:var(--c-text-3);"),
+                    Label(_("groups.member_role"), for_="invite-role", cls="label"),
                     Select(
                         Option(_("signup.role_admin"), value="admin"),
                         Option(_("signup.role_technician"), value="technician", selected=True),
@@ -271,14 +277,7 @@ async def get_organization(req, org_id: str):
             Td(member.get("name", ""), style="font-size:0.875rem;"),
             Td(member.get("username") or member.get("email", ""), style="font-size:0.875rem;"),
             Td(Form(
-                Select(
-                    Option(_("signup.role_admin"), value="admin", selected=member.get("role") == "admin"),
-                    Option(_("signup.role_technician"), value="technician", selected=member.get("role") == "technician"),
-                    Option(_("signup.role_clinical"), value="clinical_staff", selected=member.get("role") == "clinical_staff"),
-                    Option(_("role.engineering_staff"), value="engineering_staff", selected=member.get("role") == "engineering_staff"),
-                    name="role", cls="input", onchange="this.form.submit()",
-                    style="max-width:180px;padding:5px 8px;",
-                ),
+                _role_select(_, member.get("role", ""), onchange="this.form.submit()"),
                 method="post",
                 action=f"/groups/{org_id}/members/{member['id']}/role",
             )),
@@ -286,7 +285,7 @@ async def get_organization(req, org_id: str):
                 Button(_("groups.kick_out"), type="submit", cls="btn btn-danger btn-sm"),
                 method="post",
                 action=f"/groups/{org_id}/members/{member['id']}/remove",
-                onsubmit="return confirm('Remove this user from the organization?');",
+                onsubmit=f"return confirm({_js_json(_('groups.confirm_remove_member'))});",
             )),
         )
         for member in members
@@ -347,7 +346,7 @@ async def get_organization(req, org_id: str):
         Div(
             Div(
                 H3(_("groups.pending_requests"), style="margin:0;"),
-                Span(str(len(join_requests)), cls="badge badge-amber",
+                Span(str(len(join_requests)), cls="badge badge-warn",
                      style="margin-left:8px;"),
                 style="display:flex;align-items:center;margin-bottom:12px;",
             ),
@@ -355,22 +354,25 @@ async def get_organization(req, org_id: str):
               style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 12px 0;"),
             Div(requests_table, cls="table-wrap"),
             cls="card",
-            style="max-width:960px;margin-top:16px;border-left:3px solid var(--c-amber);",
+            style="max-width:960px;margin-top:16px;border-left:3px solid var(--warn);",
         )
         if join_requests else ""
     )
 
     content = Div(
         Script(EDIT_ORG_JS),
-        Script(_member_manage_js(org_id)),
+        Script(_member_manage_js(_)),
         alert_box(_("groups.invite_sent"), "success") if req.query_params.get("invited") else
         alert_box(_("groups.invite_email_required"), "error") if req.query_params.get("invite_error") else "",
         A(_("groups.back_to_groups"), href="/groups",
           style="font-size:0.875rem;color:var(--c-text-3);text-decoration:none;display:inline-block;margin-bottom:16px;"),
-        H1(org.get("name", "")),
-        P(_("groups.manage_desc"), style="color:var(--c-text-3);margin-bottom:18px;"),
+        page_head(org.get("name", ""),
+                  Div(Span(_(f"groups.type_{org.get('type') or 'hospital'}"), cls="badge badge-neutral"),
+                      Span(_("groups.manage_desc")),
+                      style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--c-text-3);"),
+                  "groups"),
         Div(_basic_card(org, _), _contact_card(org, _),
-            cls="two-col", style="max-width:960px;margin-top:16px;"),
+            cls="two-col", style="max-width:960px;"),
         pending_section,
         Div(
             Div(

@@ -69,7 +69,7 @@ async def get(req, expired: str = "", next: str = "", verified: str = ""):
             Div(
                 Div(
                     Span(
-                        Img(src=os.getenv("LOGO_URL") or "/static/fixmymedtech_africa.png",
+                        Img(src=os.getenv("LOGO_URL") or "/static/fixmymedtech_logo.png",
                         style="height:56px; width:auto; display:block; margin-bottom:10px;"),
                         cls="brand-icon"
                     ),
@@ -99,7 +99,7 @@ async def get(req, expired: str = "", next: str = "", verified: str = ""):
                 Button(_("login.signin"), type="submit", cls="btn btn-primary",
                     style="width:100%;justify-content:center;margin-top:4px;"),
                 P(
-                    _("login.signup_link"), A(_("login.signup_link_action"), href="/signup"),
+                    _("login.signup_link"), A(_("login.signup_link_action"), href="/join"),
                     cls="auth-link", style="margin-top:12px;"
                 ),
                 # _oauth_buttons(_),
@@ -151,7 +151,7 @@ async def post(req, email: str, password: str, next: str = ""):
                 Input(type="hidden", name="next", value=next),
                 Div(
                     Span(
-                        Img(src=os.getenv("LOGO_URL") or "/static/fixmymedtech_africa.png",
+                        Img(src=os.getenv("LOGO_URL") or "/static/fixmymedtech_logo.png",
                         style="height:56px; width:auto; display:block; margin-bottom:10px;"),
                         cls="brand-icon"
                     ),
@@ -179,7 +179,7 @@ async def post(req, email: str, password: str, next: str = ""):
                 ),
                 Button(_("login.signin"), type="submit", cls="btn btn-primary",
                     style="width:100%;justify-content:center;margin-top:4px;"),
-                P(_("login.signup_link"), A(_("login.signup_link_action"), href="/signup"),
+                P(_("login.signup_link"), A(_("login.signup_link_action"), href="/join"),
                     cls="auth-link", style="margin-top:12px;"),
                 # _oauth_buttons(_),
                 cls="auth-card"

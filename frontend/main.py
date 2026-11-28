@@ -20,6 +20,7 @@ from features.home import pages as home_pages
 from features.devices.pages import device_list,device_detail,new_device,public_qr_page,guides,device_edit
 from features.auth.pages import login as auth_login
 from features.auth.pages import signup as auth_signup
+from features.community.pages import join as community_join
 from features.auth.pages import reset_password as auth_reset
 from features.auth.pages import forgot_password as auth_forgot
 from features.profile.pages import my_profile, profile_detail
@@ -178,6 +179,7 @@ async def post(req):
 
 auth_login.rt.to_app(app)
 auth_signup.rt.to_app(app)
+community_join.rt.to_app(app)
 auth_reset.rt.to_app(app)
 auth_forgot.rt.to_app(app)
 # my_profile MUST register first: /profile/photo has to win over the

@@ -562,3 +562,37 @@ class Feedback(Base):
 
     def __repr__(self):
         return f"<Feedback {self.type}: {self.summary[:40]!r} [{self.discord_status}]>"
+
+
+class CommunityJoinRequest(Base):
+    """A request to join the community from the public /join page (migration
+    031). No account is created; the team contacts the person by email."""
+    __tablename__ = "community_join_requests"
+    __table_args__ = (
+        CheckConstraint("kind IN ('engineer', 'student', 'clinician', 'other')",
+                        name="community_join_requests_kind_check"),
+        CheckConstraint("status IN ('new', 'contacted', 'accepted', 'declined')",
+                        name="community_join_requests_status_check"),
+        {"schema": SCHEMA},
+    )
+
+    id              = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    full_name       = Column(Text, nullable=False)
+    email           = Column(Text, nullable=False)
+    country         = Column(Text, nullable=False)
+    city            = Column(Text, nullable=False)
+    kind            = Column(Text, nullable=False, default="other")
+    organisation    = Column(Text)
+    country_trained = Column(Text)
+    motivation      = Column(Text)
+    heard_from      = Column(Text)
+    ref             = Column(Text)
+    lang            = Column(Text)
+    contact_ok      = Column(Boolean, nullable=False, default=False)
+    status          = Column(Text, nullable=False, default="new")
+    notes           = Column(Text)
+    created_at      = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at      = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    def __repr__(self):
+        return f"<CommunityJoinRequest {self.email} [{self.status}]>"

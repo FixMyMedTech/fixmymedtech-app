@@ -25,13 +25,12 @@ async def get_log_public(req, device_id: str, log_id: str):
         log = await maintenance_api.get_maintenance_log_public(log_id)
     except Exception:
         return pub_shell(
-            Div(
+            center_page(
                 Div("⚠", style="font-size:2rem;display:block;margin-bottom:10px;"),
                 H2(_("public_qr.not_found")),
                 P(_("public_qr.not_found_msg")),
                 A(_("public_qr.back"), href=f"/d/{device_id}", cls="btn btn-primary",
                   style="margin-top:20px;"),
-                style="text-align:center;padding:60px 24px;"
             ),
             lang=lang
         )

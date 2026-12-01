@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select, func, case, or_
@@ -11,6 +11,22 @@ from models.models import Device, FaultReport, MaintenanceLog, Profile
 
 router = APIRouter()
 
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+ACTIVE_FAULT_STATUSES = ("open", "assigned", "diagnosed", "approved", "in_progress")
+# A service due within this many days shows up in "Needs you today".
+DUE_SOON_DAYS = 14
+
+
+def _service_state(next_date: date | None, today: date) -> str:
+    """overdue | due_soon | ok | none."""
+    if not next_date:
+        return "none"
+    if next_date < today:
+        return "overdue"
+    if next_date <= today + timedelta(days=DUE_SOON_DAYS):
+        return "due_soon"
+    return "ok"
+
 
 @router.get("/stats")
 async def get_dashboard_stats(
@@ -18,12 +34,15 @@ async def get_dashboard_stats(
     db: AsyncSession = Depends(get_db),
 ):
     org_ids = profile.org_ids()
-    now = datetime.now(timezone.utc)
-    soon = now + timedelta(days=30)
+    today = date.today()
+    soon = today + timedelta(days=30)
 
+    # Same reach as the device list: devices the caller's organizations own,
+    # maintain, or have in their facility (the clinic's own devices).
     device_filter = or_(
         Device.organization_id.in_(org_ids),
         Device.organization_maintenance_id.in_(org_ids),
+        Device.healthsite_id.in_(org_ids),
     )
 
     status_counts_result = await db.execute(
@@ -39,11 +58,9 @@ async def get_dashboard_stats(
 
     maintenance_result = await db.execute(
         select(
-            func.count(case((Device.next_maintenance < now.date(), Device.id))),
-            func.count(case((
-                Device.next_maintenance.between(now.date(), soon.date()), Device.id
-            ))),
-        ).where(device_filter)
+            func.count(case((Device.next_maintenance < today, Device.id))),
+            func.count(case((Device.next_maintenance.between(today, soon), Device.id))),
+        ).where(device_filter, Device.status != "decommissioned")
     )
     overdue_count, due_soon_count = maintenance_result.one()
 
@@ -51,15 +68,18 @@ async def get_dashboard_stats(
         select(FaultReport)
         .join(Device, FaultReport.device_id == Device.id)
         .options(selectinload(FaultReport.device))
-        .where(device_filter, FaultReport.status == "open")
+        .where(device_filter, FaultReport.status.in_(ACTIVE_FAULT_STATUSES))
         .order_by(FaultReport.reported_at.desc())
-        .limit(10)
+        .limit(50)
     )
     open_faults = [
         {
             "id": f.id,
+            "status": f.status,
             "severity": f.severity,
+            "description": f.description,
             "reported_at": f.reported_at,
+            "device_id": f.device_id,
             "device_name": f.device.name,
             "device_location": f.device.location,
         }
@@ -79,9 +99,31 @@ async def get_dashboard_stats(
             "id": m.id,
             "performed_at": m.performed_at,
             "type": m.type,
+            "status": m.status,
+            "device_id": m.device_id,
             "device_name": m.device.name,
         }
         for m in recent_maintenance_result.scalars().all()
+    ]
+
+    # "Needs you today": unresolved faults first (worst severity first), then
+    # overdue services, then services due within DUE_SOON_DAYS.
+    needs = [
+        {"kind": "fault", "device_id": f["device_id"], "device_name": f["device_name"],
+         "location": f["device_location"], "severity": f["severity"], "date": f["reported_at"],
+         "fault_id": f["id"]}
+        for f in sorted(open_faults, key=lambda f: SEVERITY_ORDER.get(f["severity"], 9))
+    ]
+    due_rows = (await db.execute(
+        select(Device.id, Device.name, Device.location, Device.next_maintenance)
+        .where(device_filter, Device.status != "decommissioned",
+               Device.next_maintenance <= today + timedelta(days=DUE_SOON_DAYS))
+        .order_by(Device.next_maintenance)
+    )).all()
+    needs += [
+        {"kind": _service_state(nm, today), "device_id": did, "device_name": name,
+         "location": loc, "date": nm}
+        for did, name, loc, nm in due_rows
     ]
 
     return {
@@ -89,6 +131,8 @@ async def get_dashboard_stats(
         "by_status": by_status,
         "maintenance_overdue": overdue_count,
         "maintenance_due_soon": due_soon_count,
-        "open_faults": open_faults,
+        "open_faults": open_faults[:10],
         "recent_maintenance": recent_maintenance,
+        "needs_you": needs[:20],
+        "needs_you_total": len(needs),
     }

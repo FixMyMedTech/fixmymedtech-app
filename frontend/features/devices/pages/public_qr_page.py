@@ -46,13 +46,12 @@ async def get(req, device_id: str):
         data = await devices_api.get_device_public(device_id)
     except Exception:
         return pub_shell(
-            Div(
+            center_page(
                 Div("⚠", style="font-size:2rem;display:block;margin-bottom:10px;"),
                 H2(_("public_qr.not_found")),
                 P(_("public_qr.not_found_msg")),
                 A(_("public_qr.register_new"), href=f"/device/{device_id}/new", cls="btn btn-primary",
                 style="margin-top:20px;"),
-                style="text-align:center;padding:60px 24px;"
             ),
             lang=lang
         )

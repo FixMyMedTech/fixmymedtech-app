@@ -11,11 +11,33 @@ import features.auth.helper as auth_helper
 import features.auth.api as auth_api
 import features.devices.api as devices_api
 
-from components import page_shell, status_badge, fmt_date, map_component, enum_label
+from components import page_shell, status_badge, fmt_date, map_component, enum_label, device_icon
 from features.devices.static.guides import category_label
 from features.documents.components import DOCS_CSS, doc_list
+from features.devices.cmms_ui import CMMS_CSS, STATUS_TONE
+from datetime import date
 from i18n import t as make_t
 rt = APIRouter()
+
+# A tile links to a section inside "More details": open it first.
+TILE_JS = """
+document.querySelectorAll('[data-open]').forEach(function (a) {
+  a.addEventListener('click', function () {
+    var d = document.getElementById(a.getAttribute('data-open'));
+    if (d) d.open = true;
+  });
+});
+if (location.hash && document.querySelector('#more ' + location.hash)) document.getElementById('more').open = true;
+// Leaflet draws a blank map inside a closed <details>: redraw it on open.
+document.getElementById('more').addEventListener('toggle', function () {
+  if (!this.open || typeof map === 'undefined') return;
+  setTimeout(function () {
+    var c = map.getCenter();
+    map.invalidateSize();
+    map.setView(c);
+  }, 0);
+});
+"""
 
 
 def _public_base(req) -> str:
@@ -108,9 +130,9 @@ async def get(req, device_id: str):
         if e.response.status_code == 401:
             auth_helper.clear_session(req)
             return RedirectResponse("/login?expired=1", status_code=302)
-        return RedirectResponse(f"/device/{device_id}", status_code=302)
+        return RedirectResponse(f"/d/{device_id}", status_code=302)
     except Exception:
-        return RedirectResponse(f"/device/{device_id}", status_code=302)
+        return RedirectResponse(f"/d/{device_id}", status_code=302)
 
     d = data.get("device", {})
     cat = d.get("category") or {}
@@ -121,17 +143,18 @@ async def get(req, device_id: str):
     faults = data.get("fault_reports", [])
     docs = data.get("documents", [])
 
-    can_choose_photo = False
-    if d.get("photo_key"):
-        try:
-            me = await auth_api.get_me(token)
-            can_choose_photo = (
-                str(d.get("registered_by")) == str(me.get("id"))
-                or any(o.get("id") == d.get("organization_id") and o.get("role") == "admin"
-                       for o in me.get("organizations", []))
-            )
-        except Exception:
-            can_choose_photo = False
+    try:
+        me = await auth_api.get_me(token)
+    except Exception:
+        me = {}
+    # Edit: the person who registered the device, or an admin of any of its
+    # organizations (owner, maintainer, healthsite). Same rule as the backend.
+    can_edit = bool(me) and auth_helper.can_edit_device(me, d)
+    can_choose_photo = bool(d.get("photo_key")) and bool(me) and (
+        str(d.get("registered_by")) == str(me.get("id"))
+        or any(o.get("id") == d.get("organization_id") and o.get("role") == "admin"
+               for o in me.get("organizations", []))
+    )
 
     photo_variant = d.get("photo_public_variant", "processed")
     photo_cache_key = d.get("photo_key") if photo_variant == "original" else (
@@ -218,35 +241,68 @@ async def get(req, device_id: str):
         ) for f in faults
     ]
 
+    # ── ID card: who/what/where, the main actions, three tiles ──
+    nm = d.get("next_maintenance")
+    try:
+        days = (date.fromisoformat(str(nm)[:10]) - date.today()).days if nm else None
+    except ValueError:
+        days = None
+    if days is None:
+        svc_num, svc_sub, svc_tone = _("cmms.no_date"), _("cmms.set_in_edit"), "neutral"
+    elif days < 0:
+        svc_num, svc_sub, svc_tone = _("cmms.overdue"), _("cmms.days_late").format(n=-days), "danger"
+    elif days <= 14:
+        svc_num, svc_sub, svc_tone = fmt_date(nm), _("cmms.in_days").format(n=days), "warn"
+    else:
+        svc_num, svc_sub, svc_tone = fmt_date(nm), _("cmms.on_track"), "ok"
+    open_faults = [f for f in faults if f.get("status") != "resolved"]
+
+    def _tile(label, num, sub, tone, anchor):
+        return A(Div(label, cls="eyebrow"), Div(num, cls="tile-num"), Div(sub, cls="tile-sub"),
+                 href=f"#{anchor}", cls=f"tile is-{tone}", data_open="more")
+
+    photo = (Img(src=f"/device/{device_id}/photo?v={photo_cache_key or 'original'}", alt="", cls="id-photo")
+             if d.get("photo_key") else
+             device_icon(cat, STATUS_TONE.get(d.get("status") or "", ""), "lg"))
+    sub_bits = [b for b in (" ".join(p for p in (d.get("manufacturer"), d.get("model")) if p),
+                            d.get("location") or _("device_detail.no_location")) if b]
+    id_card = Div(
+        Div(
+            photo,
+            Div(Div(category_label(cat, lang) if cat else _("common.device"), cls="eyebrow"),
+                H1(d.get("name", "")),
+                P(" · ".join(sub_bits), cls="id-sub"),
+                cls="id-main"),
+            Div(status_badge(d.get("status", "operational"), lang=lang), cls="id-status"),
+            cls="id-head",
+        ),
+        Div(
+            A(_("cmms.report_problem"), href=f"/d/{device_id}/report", cls="btn btn-primary"),
+            A(_("maintenance_log.submit"), href=f"/d/{device_id}/maintenance-log", cls="btn btn-secondary btn-sm"),
+            A(_("groups.edit"), href=f"/devices/{device_id}/edit", cls="btn btn-secondary btn-sm")
+            if can_edit else "",
+            A(_("device_detail.view_public"), href=f"/d/{device_id}", target="_blank", rel="noopener",
+              cls="btn btn-secondary btn-sm"),
+            Button(_("device_detail.show_qr"), type="button", cls="btn btn-secondary btn-sm", onclick="showDeviceQR()"),
+            cls="id-cta",
+        ),
+        Div(
+            _tile(_("cmms.next_service"), svc_num, svc_sub, svc_tone, "service"),
+            _tile(_("cmms.manuals"), str(len(docs)),
+                  _("cmms.manuals_sub") if docs else _("cmms.manuals_none"), "ok" if docs else "neutral", "documents"),
+            _tile(_("cmms.repairs"), str(len(open_faults)),
+                  _("cmms.repairs_open") if open_faults else _("cmms.repairs_none"),
+                  "danger" if open_faults else "ok", "faults"),
+            cls="id-tiles",
+        ),
+        cls="id-card",
+    )
+
     content = Div(
+        Style(CMMS_CSS),
         A(_("device_detail.back"), href="/devices",
         style="font-size:0.875rem;color:var(--c-text-3);text-decoration:none;margin-bottom:14px;display:inline-block;"),
-        Div(
-            Div(
-                Div(f"{cat.get('icon','🏥')} {category_label(cat, lang)}",
-                    style="font-size:0.8rem;color:var(--c-text-3);margin-bottom:4px;"),
-                H1(d.get("name",""), style="margin-bottom:4px;"),
-                P(f"{d.get('manufacturer','')} {d.get('model','')} · {d.get('location',_('device_detail.no_location'))}",
-                style="color:var(--c-text-3);"),
-            ),
-            Div(status_badge(d.get("status","operational"), lang=lang),
-                style="flex-shrink:0;"),
-            cls="page-header", style="margin-bottom:14px;"
-        ),
-        # QR banner
-        Div(
-            Span("▣", style="font-size:1.3rem;"),
-            Div(
-                Div(_("device_detail.public_qr"), style="font-size:0.75rem;font-weight:500;color:var(--c-primary);"),
-                A(qr_url, href=qr_url, target="_blank",
-                style="font-size:0.8rem;color:var(--c-primary-md);font-family:monospace;overflow-wrap:anywhere;"),
-                style="min-width:0;flex:1;",
-            ),
-            Button("▣ " + _("device_detail.show_qr"), type="button",
-                   cls="btn btn-primary btn-sm", onclick="showDeviceQR()",
-                   style="flex-shrink:0;"),
-            style="display:flex;align-items:center;gap:12px;background:var(--c-primary-lt);border:1px solid #a7d9ce;border-radius:var(--r-md);padding:12px 16px;margin-bottom:20px;"
-        ),
+        id_card,
         # QR popup + generator
         Script(src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"),
         Script(f"""
@@ -372,9 +428,9 @@ async def get(req, device_id: str):
                     style="display:flex;justify-content:center;margin-bottom:14px;"
                 ),
                 Div(
-                    Button("⬇ " + _("device_detail.download_qr"), type="button",
+                    Button(_("device_detail.download_qr"), type="button",
                            cls="btn btn-primary btn-sm", onclick="downloadDeviceQR()"),
-                    Button("🖨 " + _("device_detail.print_qr"), type="button",
+                    Button(_("device_detail.print_qr"), type="button",
                            cls="btn btn-secondary btn-sm", onclick="printDeviceQR()"),
                     Button(_("groups.close_btn"), type="button", cls="btn btn-secondary btn-sm",
                            onclick="document.getElementById('deviceQrDialog').close()"),
@@ -385,7 +441,18 @@ async def get(req, device_id: str):
             id="deviceQrDialog",
             style="border:none;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.2);"
         ),
-        # Ownership: full-width row above the two-column info cards
+        # Everything else is folded away; the tiles above open it at the
+        # right section.
+        Details(
+        Summary(_("cmms.more_details"), Span(_("cmms.more_details_hint"),
+                style="font-weight:400;font-size:12px;color:var(--text-muted);margin-left:auto;")),
+        # Public QR link, inside the fold now that the card has the buttons.
+        Div(
+            Div(_("device_detail.public_qr"), cls="eyebrow"),
+            A(qr_url, href=qr_url, target="_blank", rel="noopener",
+              style="font-size:0.8rem;font-family:var(--font-mono);overflow-wrap:anywhere;"),
+            cls="card", style="margin-bottom:16px;",
+        ),
         ownership,
         # Device info
         Div(
@@ -415,7 +482,7 @@ async def get(req, device_id: str):
                         (_("device_detail.next_maint"), fmt_date(d.get("next_maintenance",""))),
                     ]]
                 ),
-                cls="card"
+                cls="card", id="service",
             ),
             cls="two-col", style="margin-bottom:16px;"
         ),
@@ -476,7 +543,7 @@ async def get(req, device_id: str):
             Div(
                 H3(_("device_detail.history"), style="margin:0;"),
                 A(_("maintenance_log.submit"), href=f"/d/{device_id}/maintenance-log",
-                  cls="btn btn-primary btn-sm"),
+                  cls="btn btn-secondary btn-sm"),
                 style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;",
             ),
             Div(
@@ -495,7 +562,7 @@ async def get(req, device_id: str):
             Div(
                 H3(_("device_detail.faults"), style="margin:0;"),
                 A(_("report_fault.heading"), href=f"/d/{device_id}/report",
-                  cls="btn btn-primary btn-sm"),
+                  cls="btn btn-secondary btn-sm"),
                 style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;",
             ),
             Div(
@@ -507,8 +574,10 @@ async def get(req, device_id: str):
                 ),
                 cls="table-wrap", style="border:none;border-radius:0;"
             ),
-            cls="card"
+            cls="card", id="faults",
         ),
+        cls="more", id="more"),
+        Script(TILE_JS),
     )
 
     return page_shell(content, current="/devices", lang=lang, title=f"{d.get('name',_('common.device'))}{_('title.device_detail')}")

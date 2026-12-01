@@ -18,7 +18,7 @@ def _reset_card(_, errors=None):
         Div(
             Div(
                 Span(
-                    Img(src=os.getenv("LOGO_URL") or "/static/fixmymedtech_africa.png",
+                    Img(src="/static/fixmymedtech_logo.png",
                         style="height:56px; width:auto; display:block; margin-bottom:10px;"),
                     cls="brand-icon"
                 ),

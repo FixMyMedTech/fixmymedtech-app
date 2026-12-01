@@ -18,6 +18,7 @@ from posthog_logs import posthog_log
 from features.dashboard import pages as dashboard
 from features.home import pages as home_pages
 from features.devices.pages import device_list,device_detail,new_device,public_qr_page,guides,device_edit
+from features.devices.pages import scan as scan_pages
 from features.auth.pages import login as auth_login
 from features.auth.pages import signup as auth_signup
 from features.community.pages import join as community_join
@@ -182,6 +183,7 @@ auth_signup.rt.to_app(app)
 community_join.rt.to_app(app)
 auth_reset.rt.to_app(app)
 auth_forgot.rt.to_app(app)
+scan_pages.rt.to_app(app)
 # my_profile MUST register first: /profile/photo has to win over the
 # /profile/{profile_id} pattern profile_detail adds.
 my_profile.rt.to_app(app)

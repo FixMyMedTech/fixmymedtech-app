@@ -28,9 +28,37 @@ TRANSPARENT_GIF = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAE
 
 
 # ── Favicons and app icons, shared by every page <head> ──────
+# The brand silhouette follows the visitor's continent, guessed from the
+# browser's time zone (e.g. "America/Bogota" -> South America). Nothing leaves
+# the browser: no IP lookup. Africa is the default, and the fallback for time
+# zones that name no continent (UTC, Atlantic/..., Indian/...).
+CONTINENT_JS = """(function () {
+  try {
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    var area = tz.split('/')[0], c = '';
+    if (area === 'America') {
+      c = /^America\\/(Argentina|Buenos_Aires|Cordoba|Catamarca|Jujuy|Mendoza|Sao_Paulo|Bahia|Belem|Fortaleza|Recife|Maceio|Araguaina|Santarem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Eirunepe|Noronha|Bogota|Lima|Santiago|Punta_Arenas|Caracas|La_Paz|Asuncion|Montevideo|Guayaquil|Cayenne|Paramaribo|Guyana)/.test(tz)
+          ? 'southamerica' : 'northamerica';
+    } else if (tz === 'Atlantic/Stanley' || tz === 'Atlantic/South_Georgia') {
+      c = 'southamerica';
+    } else if (area === 'Asia') {
+      c = 'asia';
+    } else if (area === 'Europe') {
+      c = 'europe';
+    } else if (area === 'Australia' || area === 'Pacific') {
+      c = 'oceania';
+    }
+    if (c) document.documentElement.style.setProperty(
+      '--continent-img', 'url(/static/brand/fixmymedtech-' + c + '-white.png)');
+  } catch (e) {}
+})();"""
+
+
 def brand_head():
-    """Favicon, touch icon and web manifest links (files in static/)."""
+    """Favicon, touch icon and web manifest links (files in static/), and the
+    continent silhouette switch."""
     return (
+        Script(CONTINENT_JS),
         Link(rel="icon", href="/favicon.ico", sizes="48x48"),
         Link(rel="icon", type="image/png", sizes="32x32", href="/static/favicon-32.png"),
         Link(rel="apple-touch-icon", href="/static/apple-touch-icon.png"),
@@ -87,6 +115,9 @@ def _js_json(value) -> str:
 # ── Design tokens ────────────────────────────────────────────
 CSS = """
 :root {
+  /* Brand silhouette behind heroes and the sign-in page; CONTINENT_JS swaps it
+     for the visitor's continent. */
+  --continent-img: url(/static/brand/fixmymedtech-africa-white.png);
   /* Type: the design system's system sans (fast on slow connections). */
   --font-body: var(--font-sans);
   --font-display: var(--font-sans);
@@ -528,7 +559,7 @@ tr:hover td { background:var(--c-bg-2); }
   display:flex; align-items:flex-end; padding:48px; position:relative; overflow:hidden;
 }
 /* The white Africa logo, large and calm, as the panel's picture. */
-.auth-bg::before { content:''; position:absolute; top:8%; right:8%; width:min(46%, 420px); aspect-ratio:1; background:url(/static/brand/fixmymedtech-africa-white.png) center/contain no-repeat; opacity:.9; }
+.auth-bg::before { content:''; position:absolute; top:8%; right:8%; width:min(46%, 420px); aspect-ratio:1; background:var(--continent-img) center/contain no-repeat; opacity:.9; }
 .step-num { flex:0 0 32px; width:32px; height:32px; border-radius:50%; background:var(--on-brand); color:var(--brand-deep); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.9rem; }
 .auth-steps { position:relative; width:100%; }
 .auth-quote { position:relative; font-family:var(--font-display); font-size:clamp(1.4rem, 2.4vw, 2rem); color:var(--on-brand); line-height:1.25; letter-spacing:-.015em; border-left:4px solid var(--on-brand); padding-left:20px; font-weight:700; max-width:22ch; }
@@ -587,6 +618,11 @@ tr:hover td { background:var(--c-bg-2); }
 
 /* Public pages (no sidebar): content starts below the fixed top bar */
 .public-shell .pub-page { padding-top: var(--topbar-h); }
+/* A single card centred in the viewport (not-found and other empty states). */
+.center-page { display:flex; align-items:center; justify-content:center;
+  min-height:calc(100vh - var(--topbar-h) - 80px); }
+.public-shell .center-page { min-height:100vh; box-sizing:border-box;
+  padding:calc(var(--topbar-h) + 24px) 16px 48px; }
 
 /* ── World switcher (three worlds) ────────────────────────────
    Tabs in the brand bar on wide screens, a bottom tab bar on phones. */
@@ -748,7 +784,7 @@ dialog::backdrop {
 .cj-eyebrow { font-size:12px; line-height:1.4; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
 .cj-hero { background:var(--gradient-brand); color:var(--on-brand); border-radius:var(--radius-panel); padding:var(--space-8) var(--space-6); display:flex; flex-direction:column; gap:var(--space-2); position:relative; overflow:hidden; }
 .cj-hero > * { position:relative; max-width:calc(100% - 150px); }
-.cj-hero::after { content:""; position:absolute; right:24px; top:50%; transform:translateY(-50%); width:130px; height:130px; background:url(/static/brand/fixmymedtech-africa-white.png) center/contain no-repeat; opacity:.9; pointer-events:none; }
+.cj-hero::after { content:""; position:absolute; right:24px; top:50%; transform:translateY(-50%); width:130px; height:130px; background:var(--continent-img) center/contain no-repeat; opacity:.9; pointer-events:none; }
 @media (max-width:640px){ .cj-hero > * { max-width:none; } .cj-hero::after { width:84px; height:84px; top:16px; right:12px; transform:none; opacity:.35; } }
 .cj-hero h1, .cj-hero h2, .cj-hero p, .cj-hero .cj-eyebrow { color:var(--on-brand); }
 .cj-hero p { opacity:.92; }
@@ -857,7 +893,7 @@ dialog::backdrop {
 
 /* Gradient hero with clickable "pieces" (dashboard, home). */
 .hero { background:var(--gradient-brand); color:var(--on-brand); border-radius:var(--radius-panel); padding:28px; margin-bottom:20px; position:relative; overflow:hidden; display:grid; gap:20px; }
-.hero::after { content:""; position:absolute; right:-24px; top:-24px; width:220px; height:220px; background:url(/static/brand/fixmymedtech-africa-white.png) center/contain no-repeat; opacity:.16; pointer-events:none; }
+.hero::after { content:""; position:absolute; right:-24px; top:-24px; width:220px; height:220px; background:var(--continent-img) center/contain no-repeat; opacity:.16; pointer-events:none; }
 .hero > * { position:relative; z-index:1; }
 .hero-top { display:flex; gap:16px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
 .hero .eyebrow, .hero-eyebrow { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--on-brand); opacity:.85; }
@@ -1260,7 +1296,7 @@ def user_worlds(lang: str = "en", user: dict | None = None) -> list[dict]:
         ("/library",   "library",   _("nav.library")),
     ]
     return [{"key": "equipment", "tone": WORLD_TONES["equipment"], "icon": WORLD_ICONS["equipment"],
-             "label": "", "href": links[0][0], "links": links}]
+             "label": _("nav.world_equipment"), "href": links[0][0], "links": links}]
 
 
 def current_world(worlds: list[dict], user: dict | None = None) -> dict:
@@ -1610,6 +1646,12 @@ def shell(content, title: str = "FixMyMedTech", lang: str = "en",
 def page_shell(content, current: str = "", title: str = "FixMyMedTech",
                lang: str = "en"):
     return shell(content, title=title, lang=lang, authenticated=True, current=current)
+
+
+def center_page(*content):
+    """Centre one card in the viewport, below the top bar."""
+    return Div(Div(*content, cls="card", style="text-align:center;padding:48px 24px;width:100%;max-width:440px;"),
+               cls="center-page")
 
 
 def pub_shell(content, title: str = "FixMyMedTech", lang: str = "en"):

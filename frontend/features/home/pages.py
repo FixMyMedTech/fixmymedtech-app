@@ -8,7 +8,7 @@ load_dotenv()
 # __ API imports __
 import features.auth.helper as auth_helper
 
-from components import page_shell, pub_shell
+from components import page_shell, pub_shell, lucide, user_worlds
 from i18n import t as make_t
 rt = APIRouter()
 
@@ -29,20 +29,42 @@ async def get(req):
 
     token, redirect = auth_helper.require_auth(req)
 
+    # Platform brief: a hero with the two main actions, then one door per
+    # world the account has (signed in only). For now there is one world,
+    # Equipment, and clinics and engineers see the same page.
+    def door(w):
+        return A(Span(lucide(w["icon"]), cls="door-ico"), B(w["label"]),
+                 P(_(f"home.door_{w['key']}")),
+                 Div(*[Span(lucide(icon), label) for _href, icon, label in w["links"]
+                       if _href != "/home"][:4], cls="door-links"),
+                 href="/dashboard", cls=f"door w-{w['key']}")
+
+    if redirect:
+        # Visitors: scan a device first, then ask to join or log in.
+        actions = (A(lucide("qr"), _("home.scan_cta"), href="/scan", cls="btn btn-light"),
+                   A(_("login.signup_link_action"), href="/join", cls="btn btn-ghost-light"),
+                   A(_("login.signin"), href="/login", cls="btn btn-ghost-light"))
+    else:
+        actions = (A(lucide("qr"), _("home.scan_cta"), href="/new_device", cls="btn btn-light"),
+                   A(_("home.devices_cta"), href="/devices", cls="btn btn-ghost-light"))
     landing = Div(
-        H1(_("home.welcome"), style="text-align:center;margin-bottom:6px;"),
-        P(_("home.subtitle"), style="text-align:center;color:var(--c-text-3);margin-bottom:20px;"),
         Div(
-            A(_("home.scan_cta"), href="/new_device", cls="btn btn-primary",
-              style="justify-content:center;"),
-            A(_("home.devices_cta"), href="/devices", cls="btn btn-secondary",
-              style="justify-content:center;"),
-            style="display:flex;gap:10px;justify-content:center;"
+            Div(H1(_("home.welcome")), P(_("home.subtitle"))),
+            Div(*actions, style="display:flex;gap:10px;flex-wrap:wrap;"),
+            cls="hero",
         ),
-        cls="card", style="max-width:460px;margin:80px auto;padding:40px 32px;align-self:start;"
+        Div(*[door(w) for w in user_worlds(lang)], cls="doors") if not redirect else "",
+        style="max-width:960px;",
     )
 
     if redirect:
-        return pub_shell(landing, title=_("title.home"), lang=lang)
+        # The public shell has no sidebar or padding: centre the hero in the
+        # space under the fixed top bar.
+        centred = Div(
+            Div(landing, style="width:100%;max-width:960px;"),
+            style="flex:1;display:flex;align-items:center;justify-content:center;min-height:100vh;"
+                  "box-sizing:border-box;padding:calc(var(--topbar-h) + 24px) 16px 48px;",
+        )
+        return pub_shell(centred, title=_("title.home"), lang=lang)
 
     return page_shell(landing, current="/home", title=_("title.home"), lang=lang)

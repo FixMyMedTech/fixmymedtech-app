@@ -4,6 +4,8 @@
 # Reading is public; attaching, uploading and removing need a logged-in user
 # (the API enforces the same).
 
+import asyncio
+import uuid
 from urllib.parse import quote
 
 from fasthtml.common import *
@@ -17,7 +19,7 @@ import features.auth.helper as auth_helper
 import features.documents.api as docs_api
 
 from components import pub_shell
-from features.documents.components import (DOCS_CSS, TYPES, count_label, doc_list, ifixit_results,
+from features.documents.components import (DOCS_CSS, TYPES, count_label, doc_list, finder_results, ifixit_results,
                                            type_label, TYPE_ICONS)
 from posthog_client import posthog_client
 
@@ -42,6 +44,22 @@ async def attach_selected(token: str, device_id: str, values: list) -> int:
             continue
         try:
             await docs_api.attach_ifixit(token, device_id, page, int(doc_id))
+            ok += 1
+        except Exception:
+            pass
+    return ok
+
+
+async def attach_library_selected(token: str, device_id: str, values: list) -> int:
+    """Attach ticked library documents (their UUIDs). Returns how many worked."""
+    ok = 0
+    for v in dict.fromkeys(str(v) for v in values):
+        try:
+            uuid.UUID(v)
+        except ValueError:
+            continue
+        try:
+            await docs_api.attach_library(token, device_id, v)
             ok += 1
         except Exception:
             pass
@@ -154,6 +172,26 @@ async def get(req, q: str = ""):
         frag = ifixit_results(_, [], error=_("docs.ifixit_error"))
     # Serialised by hand: an FT returned from a route is wrapped in a full page.
     return HTMLResponse(to_xml(frag))
+
+
+@rt("/documents/find-results")
+async def get(req, q: str = ""):
+    """HTML fragment for the registration finder: library and iFixit."""
+    token, redirect = auth_helper.require_auth(req)
+    if redirect:
+        return HTMLResponse("")
+    _ = make_t(req.session.get("lang", "en"))
+    q = q.strip()
+    library, pages, ifixit_error = [], [], ""
+    if q:
+        lib_res, ifx_res = await asyncio.gather(docs_api.search_library(q), docs_api.search_ifixit(q),
+                                                return_exceptions=True)
+        library = [] if isinstance(lib_res, BaseException) else lib_res[:20]
+        if isinstance(ifx_res, BaseException):
+            ifixit_error = _("docs.ifixit_error")
+        else:
+            pages = ifx_res
+    return HTMLResponse(to_xml(finder_results(_, library, pages, ifixit_error)))
 
 
 # ── actions on a device ──────────────────────────────────────────────────────

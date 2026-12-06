@@ -5,19 +5,53 @@ import httpx
 import features.groups.api as groups_api
 import features.auth.helper as auth_helper
 from i18n import t as make_t
-from components import page_shell, status_badge
+from components import page_shell, status_badge, lucide
 
 rt = APIRouter()
 
 GEOLOC_JS = """
+function hsMessage(key){
+  var m = document.getElementById('hs-geo-msg');
+  var l = document.getElementById('hs-loading');
+  if (l) l.style.display = 'none';
+  if (!m) return;
+  m.textContent = key ? (m.dataset[key] || '') : '';
+  m.style.display = key ? '' : 'none';
+}
+function hsSubmit(){
+  // A pending automatic re-search (distance changed) would submit twice.
+  if (typeof hsSearchTimer !== 'undefined') clearTimeout(hsSearchTimer);
+  var form = document.getElementById('hs-search-form');
+  if (!form) return;
+  if (form.requestSubmit) form.requestSubmit(); else form.submit();
+}
+// "Near me": the browser's position, then search within the chosen distance.
+// A typed name narrows the nearby results.
 function fillLocation(){
-  if(!navigator.geolocation){ alert('Geolocation not supported'); return; }
+  if (!navigator.geolocation) { hsMessage('nogeo'); return; }
+  hsMessage('');
+  var l = document.getElementById('hs-loading');
+  if (l) l.style.display = 'flex';
   navigator.geolocation.getCurrentPosition(function(p){
     document.getElementById('hs-lat').value = p.coords.latitude.toFixed(6);
     document.getElementById('hs-lng').value = p.coords.longitude.toFixed(6);
-    scheduleHealthsiteSearch();
-  }, function(){ alert('Unable to get your location'); });
+    hsSubmit();
+  }, function(){ hsMessage('nogeo'); }, {timeout: 15000});
 }
+// "Search": by name only, so a previous location does not narrow it.
+function hsSearchByName(){
+  var q = document.getElementById('hs-q');
+  if (!q || q.value.trim().length < 2) { hsMessage('needname'); if (q) q.focus(); return; }
+  hsMessage('');
+  document.getElementById('hs-lat').value = '';
+  document.getElementById('hs-lng').value = '';
+  hsSubmit();
+}
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && e.target && e.target.id === 'hs-q') {
+    e.preventDefault(); hsSearchByName();
+  }
+});
 function pickHS(el){
   document.getElementById('hs-osm-id').value = el.dataset.osmId || '';
   document.getElementById('hs-osm-type').value = el.dataset.osmType || '';
@@ -29,14 +63,15 @@ function pickHS(el){
   document.getElementById('hs-fac-lng').value = el.dataset.lng || '';
   document.getElementById('hs-existing-org-id').value = el.dataset.existingOrgId || '';
   document.getElementById('hs-submit').disabled = false;
-  // Inviting an administrator only applies when adding a new facility,
-  // not when asking to join one that is already registered.
+  // Inviting an administrator is offered (optional, encouraged) when the
+  // facility would otherwise have none: a new import, or a registered
+  // facility without an administrator (nobody can approve join requests).
   var wrap = document.getElementById('hs-admin-wrap');
   if (wrap) {
-    var joining = !!el.dataset.existingOrgId;
-    wrap.style.display = joining ? 'none' : '';
+    var offerInvite = !el.dataset.existingOrgId || el.dataset.hasAdmin !== '1';
+    wrap.style.display = offerInvite ? '' : 'none';
     var em = document.getElementById('hs-admin-email');
-    if (em && joining) em.value = '';
+    if (em && !offerInvite) em.value = '';
   }
 }
 function toggleNewFacility(show){
@@ -114,9 +149,8 @@ function scheduleHealthsiteSearch(){
     else form.submit();
   }, 700);
 }
-['hs-lat', 'hs-lng', 'hs-radius'].forEach(function(id){
-  var input = document.getElementById(id);
-  if (input) input.addEventListener('input', scheduleHealthsiteSearch);
+document.addEventListener('change', function(e){
+  if (e.target && e.target.id === 'hs-radius') scheduleHealthsiteSearch();
 });
 """
 
@@ -239,7 +273,7 @@ def _pending_request_card(req: dict, _):
     created = (req.get("created_at") or "")[:10]
     details = [_("groups.requested_role")]
     details.append({
-        "admin": _("signup.role_admin"),
+        "admin": _("role.admin"),
         "technician": _("signup.role_technician"),
         "clinical_staff": _("signup.role_clinical"),
         "engineering_staff": _("role.engineering_staff"),
@@ -423,7 +457,10 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
     rows = []
     has_joinable = False
     for fac in results:
-        meta = f" — {_fac_meta(fac)}"
+        # Name above its details, so both stay readable on a phone.
+        text = Div(Span(fac.get("name", ""), cls="fmt-row-name"),
+                   Div(_fac_meta(fac), cls="fmt-row-meta"),
+                   style="display:flex;flex-direction:column;min-width:0;flex:1;")
         if fac.get("already_imported"):
             # Selectable: joining the existing org beats creating a duplicate.
             has_joinable = True
@@ -435,12 +472,12 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
                           data_region=fac.get("region", ""), data_address=fac.get("address", ""),
                           data_lat=fac.get("lat") or "", data_lng=fac.get("lng") or "",
                           data_existing_org_id=fac.get("existing_org_id", ""),
+                          data_has_admin="1" if fac.get("has_admin") else "0",
                           style="margin-right:10px;"),
-                    Span(fac.get("name", ""), style="font-weight:600;"),
-                    Span(meta, style="color:var(--c-text-3);font-size:0.8rem;"),
+                    text,
                     Span(_("groups.registered_badge") if fac.get("registered") else _("groups.already_imported"),
-                         cls="badge badge-gray", style="margin-left:8px;"),
-                    style="display:flex;align-items:center;padding:8px 10px;border-radius:8px;background:var(--c-green-lt,#eefaf3);margin-bottom:6px;cursor:pointer;",
+                         cls="badge badge-gray", style="margin-left:8px;flex-shrink:0;"),
+                    style="display:flex;align-items:center;padding:var(--space-3) var(--space-4);border-radius:var(--radius-card);background:var(--c-green-lt,#eefaf3);margin-bottom:6px;cursor:pointer;",
                 )
             )
             continue
@@ -452,9 +489,8 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
                       data_region=fac.get("region", ""), data_address=fac.get("address", ""),
                           data_lat=fac.get("lat") or "", data_lng=fac.get("lng") or "",
                       style="margin-right:10px;"),
-                Span(fac.get("name", ""), style="font-weight:600;"),
-                Span(meta, style="color:var(--c-text-3);font-size:0.8rem;"),
-                style="display:flex;align-items:center;padding:8px 10px;border-radius:8px;background:var(--c-blue-lt,#eef3fc);margin-bottom:6px;cursor:pointer;",
+                text,
+                style="display:flex;align-items:center;padding:var(--space-3) var(--space-4);border-radius:var(--radius-card);background:var(--c-blue-lt,#eef3fc);margin-bottom:6px;cursor:pointer;",
             )
         )
 
@@ -481,9 +517,13 @@ def _hs_results(results, _, search, import_url="/groups/import-healthsite"):
                 Option(_("role.engineering_staff"), value="engineering_staff"),
                 name="role", id="hs-role", cls="input"
             ),
+            # Shown (optional, encouraged) when the facility would otherwise
+            # have no administrator: a new import, or a registered one without.
             Div(
                 Label(_("groups.import_invite_label"), for_="hs-admin-email", cls="label",
                       style="display:block;margin-top:10px;"),
+                P(_("groups.no_admin_reason"),
+                  style="color:var(--c-text-3);font-size:0.78rem;margin:0 0 6px 0;"),
                 Input(type="email", name="admin_email", id="hs-admin-email", cls="input",
                       placeholder="admin@example.org", autocomplete="off"),
                 P(_("groups.invite_admin_help"),
@@ -602,80 +642,86 @@ def _new_facility_form(_, create_url, values=None, confirm=False, open_=False):
     )
 
 
+HS_RADIUS_CHOICES = ("1", "2", "10", "50")  # km; the backend accepts up to 50
+HS_MAX_RADIUS_KM = 50.0
+
+
 def _hs_dialog(_, results=None, search=None, error="",
                search_url="/groups/search-healthsites",
                import_url="/groups/import-healthsite",
                create_url="/groups/create-healthsite",
                dialog_id="hsDialog", query="",
                create_open=False, create_values=None, create_confirm=False):
+    """Find a health facility the same way as a maintenance team: by name, or
+    near the user (the browser's location) within 1, 2, 10 or 50 km."""
     lat = search[0] if search and search[0] is not None else ""
     lng = search[1] if search and search[1] is not None else ""
-    radius = search[2] if search else "2"
+    try:
+        radius = f"{float(search[2] if search else 2):g}"
+    except (TypeError, ValueError):
+        radius = "2"
+    if radius not in HS_RADIUS_CHOICES:
+        radius = "2"
 
     error_msg = P(error, role="alert",
-                  style="color:var(--c-danger);font-size:0.85rem;margin-top:8px;") if error else ""
+                  style="color:var(--c-danger);font-size:0.85rem;margin:var(--space-3) 0 0;") if error else ""
+    near_note = (P(_("groups.near_results").format(km=radius), cls="fmt-msg",
+                   style="margin-top:var(--space-2);")
+                 if lat != "" and lng != "" and results is not None else "")
 
     return Dialog(
-        Div(
-            H3(_("groups.modal_hs_title"), style="margin:0 0 4px 0;font-size:1.05rem;"),
-            P(_("groups.modal_hs_desc"),
-              style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 10px 0;"),
-            Form(
-                Div(Label(_("groups.search_name_label"), cls="label", for_="hs-q"),
-                    Input(id="hs-q", name="q", type="search", cls="input", value=query,
+        H3(_("groups.modal_hs_title")),
+        P(_("groups.modal_hs_desc"), cls="fmt-desc"),
+        Form(
+            Div(Label(_("groups.search_name_label"), cls="label", for_="hs-q"),
+                Div(Input(id="hs-q", name="q", type="search", cls="input", value=query,
                           placeholder=_("groups.search_name_placeholder"), autocomplete="off"),
-                    cls="form-group", style="margin-bottom:10px;"),
-                P(_("groups.search_near_label"),
-                  style="color:var(--c-text-3);font-size:0.8rem;margin:0 0 6px 0;"),
-                Div(
-                    Div(Label(_("groups.latitude"), cls="label", for_="hs-lat"),
-                        Div(Input(id="hs-lat", name="lat", cls="input", value=lat, placeholder="10.0"),
-                            style="display:flex;flex-direction:column;")),
-                    Div(Label(_("groups.longitude"), cls="label", for_="hs-lng"),
-                        Div(Input(id="hs-lng", name="lng", cls="input", value=lng, placeholder="-70.0"),
-                            style="display:flex;flex-direction:column;")),
-                    Div(Label(_("groups.radius"), cls="label", for_="hs-radius"),
-                        Div(Input(id="hs-radius", name="radius_km", cls="input", value=radius, style="max-width:100px;"),
-                            style="display:flex;flex-direction:column;")),
-                    cls="hs-grid",
-                ),
-                Div(
-                    Button(_("groups.get_location_btn"), type="button", cls="btn btn-secondary btn-sm",
-                           onclick="fillLocation()"),
-                    Button("🔍 " + _("groups.search_btn"), type="submit", id="hs-scan-btn",
-                           cls="btn btn-primary btn-sm"),
-                    style="display:flex;gap:10px;margin-top:14px;",
-                ),
-                method="post",
-                action=search_url,
-                id="hs-search-form",
-            ),
-            Div(
-                Div(cls="spinner"),
-                Span(_("groups.searching")),
-                id="hs-loading",
-                style="display:none;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;"
-                      "border-radius:8px;background:var(--c-blue-lt,#eef3fc);color:var(--c-primary);"
-                      "font-size:0.85rem;font-weight:500;",
-            ),
-            error_msg,
-            Div(H5(_("groups.results_heading"), style="margin:14px 0 0 0;font-size:0.9rem;")
-                if results is not None else ""),
-            _hs_results(results, _, search, import_url=import_url) if results is not None else "",
-            Button("＋ " + _("groups.not_in_list_btn"), type="button",
-                   cls="btn btn-secondary btn-sm", style="margin-top:14px;",
-                   onclick="toggleNewFacility()", aria_controls="hs-create"),
-            _new_facility_form(_, create_url, values=create_values,
-                               confirm=create_confirm, open_=create_open),
-            Div(
-                Button(_("groups.close_btn"), type="button", cls="btn btn-secondary btn-sm",
-                       onclick="document.getElementById('" + dialog_id + "').close()"),
-                style="margin-top:14px;",
-            ),
-            style="padding:18px;max-width:560px;width:90%;",
+                    Button(lucide("search"), " ", _("groups.search_btn"), type="button",
+                           id="hs-scan-btn", cls="btn btn-primary btn-sm",
+                           onclick="hsSearchByName()"),
+                    cls="fmt-inline"),
+                cls="fmt-section"),
+            Div(Span(_("groups.search_near_you"), cls="fmt-section-title"),
+                Div(Select(*[Option(f"{r} km", value=r, selected=(r == radius))
+                             for r in HS_RADIUS_CHOICES],
+                           id="hs-radius", name="radius_km", cls="input",
+                           aria_label=_("groups.distance_label")),
+                    Button(lucide("map-pin"), " ", _("groups.near_me_btn"), type="button",
+                           cls="btn btn-secondary btn-sm", onclick="fillLocation()"),
+                    cls="fmt-inline"),
+                cls="fmt-section"),
+            Input(type="hidden", id="hs-lat", name="lat", value=lat),
+            Input(type="hidden", id="hs-lng", name="lng", value=lng),
+            method="post",
+            action=search_url,
+            id="hs-search-form",
         ),
-        id=dialog_id,
-        style="border:none;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.2);",
+        P("", id="hs-geo-msg", cls="fmt-msg", role="status",
+          data_nogeo=_("groups.no_geo"), data_needname=_("groups.search_need_name"),
+          style="display:none;margin-top:var(--space-3);"),
+        Div(
+            Div(cls="spinner"),
+            Span(_("groups.searching")),
+            id="hs-loading",
+            style="display:none;align-items:center;gap:10px;margin-top:var(--space-4);"
+                  "padding:var(--space-3) var(--space-4);border-radius:var(--radius-card);"
+                  "background:var(--primary-tint);color:var(--c-primary);"
+                  "font-size:0.85rem;font-weight:500;",
+        ),
+        error_msg,
+        Div(H5(_("groups.results_heading"), style="margin:var(--space-6) 0 0;font-size:0.9rem;"),
+            near_note) if results is not None else "",
+        _hs_results(results, _, search, import_url=import_url) if results is not None else "",
+        Div(Button(lucide("plus"), " ", _("groups.not_in_list_btn"), type="button",
+                   cls="btn btn-secondary btn-sm",
+                   onclick="toggleNewFacility()", aria_controls="hs-create"),
+            cls="fmt-section"),
+        _new_facility_form(_, create_url, values=create_values,
+                           confirm=create_confirm, open_=create_open),
+        Div(Button(_("groups.close_btn"), type="button", cls="btn btn-secondary btn-sm",
+                   onclick="document.getElementById('" + dialog_id + "').close()"),
+            cls="fmt-actions"),
+        id=dialog_id, cls="fmt-dialog",
     )
 
 
@@ -686,7 +732,7 @@ def _parse_search(q: str, lat: str, lng: str, radius_km: str):
     try:
         lat_f = float(lat) if (lat or "").strip() else None
         lng_f = float(lng) if (lng or "").strip() else None
-        radius_f = min(max(float(radius_km or 2), 0.1), 2.0)
+        radius_f = min(max(float(radius_km or 2), 0.1), HS_MAX_RADIUS_KM)
     except ValueError:
         lat_f = lng_f = None
         radius_f = 2.0
@@ -1054,14 +1100,20 @@ async def post(req, osm_id: str = "", osm_type: str = "", name: str = "",
     if existing_org_id.strip():
         try:
             result = await groups_api.join_organization(
-                token, existing_org_id.strip(), role=role
+                token, existing_org_id.strip(), role=role, admin_email=admin_email.strip()
             )
             org_name = result.get("name", "")
             # Remember the clinic so the healthsite dropdown pre-selects it when
             # the user goes on to register a device.
             req.session["last_healthsite"] = existing_org_id.strip()
-            msg = quote(_("groups.join_added").format(name=org_name))
-            return RedirectResponse(f"/groups?flash={msg}&ok=1", status_code=302)
+            msg = _("groups.join_added").format(name=org_name)
+            if result.get("invited"):
+                msg += " " + _("groups.admin_invited").format(email=result["invited"])
+            return RedirectResponse(f"/groups?flash={quote(msg)}&ok=1", status_code=302)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code in (400, 409, 422):
+                return RedirectResponse(f"/groups?flash={quote(str(e))}", status_code=302)
+            return RedirectResponse("/groups?flash=import_error", status_code=302)
         except Exception:
             return RedirectResponse("/groups?flash=import_error", status_code=302)
 

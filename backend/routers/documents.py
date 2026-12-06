@@ -58,6 +58,7 @@ def doc_payload(d: Document) -> dict:
         "manufacturer": d.manufacturer,
         "model": d.model,
         "ifixit_page": d.ifixit_page,
+        "ifixit_document_id": d.ifixit_document_id,
         "contribution_status": d.contribution_status,
         "created_at": d.created_at.isoformat() if d.created_at else None,
     }

@@ -19,6 +19,7 @@ from features.dashboard import pages as dashboard
 from features.home import pages as home_pages
 from features.devices.pages import device_list,device_detail,new_device,public_qr_page,guides,device_edit
 from features.devices.pages import scan as scan_pages
+from features.devices.pages import maintenance_search
 from features.auth.pages import login as auth_login
 from features.auth.pages import signup as auth_signup
 from features.community.pages import join as community_join
@@ -203,6 +204,7 @@ fault_list.rt.to_app(app)
 public_fault.rt.to_app(app)
 public_log.rt.to_app(app)
 new_device.rt.to_app(app)
+maintenance_search.rt.to_app(app)
 report_page.rt.to_app(app)
 maintenance_log.rt.to_app(app)
 fault_detail.rt.to_app(app)

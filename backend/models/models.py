@@ -290,7 +290,7 @@ class Device(Base):
 
     id                          = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id             = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id"), nullable=False)
-    organization_maintenance_id = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id"), nullable=False)
+    organization_maintenance_id = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id"), nullable=True)
     healthsite_id               = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id"), nullable=True)
     category_id                 = Column(Text, ForeignKey(f"{SCHEMA}.device_categories.slug"))
     name                        = Column(Text, nullable=False)

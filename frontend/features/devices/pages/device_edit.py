@@ -11,10 +11,11 @@ import features.faults.api as faults_api
 import features.maintenance.api as maintenance_api
 import features.groups.api as org_api
 
-from components import page_shell, alert as alert_box, assignee_options, fmt_date, status_badge, map_component, enum_label
+from components import category_icon, page_shell, alert as alert_box, assignee_options, fmt_date, status_badge, map_component, enum_label
 from i18n import t as make_t
 from features.devices.static.guides import category_label
 from features.documents.components import DOCS_CSS, doc_list, ifixit_picker, upload_form
+from features.devices.pages.maintenance_search import maintenance_picker
 
 rt = APIRouter()
 
@@ -120,7 +121,7 @@ def _can_manage(device: dict, me: dict) -> bool:
 # CARDS (same structure as the device detail page)
 # ══════════════════════════════════════════════════════════════
 
-def _ownership_card(device: dict, me: dict, my_orgs: list, all_orgs: list, _):
+def _ownership_card(device: dict, me: dict, my_orgs: list, _):
     """healthsite: my_orgs (my memberships). maintenance org: only the
     engineering organizations — the ones that actually service equipment."""
     card_id = "ownership"
@@ -144,14 +145,18 @@ def _ownership_card(device: dict, me: dict, my_orgs: list, all_orgs: list, _):
 
     hs_options = [Option(_("new_device.select_healthsite"), value="",
                           selected=not device.get("healthsite_id"))]
-    hs_ids = {str(o["id"]) for o in my_orgs}
+    # Health sites only: never an engineering (maintenance/manufacturer) group,
+    # except the device's current healthsite, which is always kept.
+    hs_orgs = [o for o in my_orgs
+               if (o.get("type") or "") != "engineering" or str(o["id"]) == current_hs]
+    hs_ids = {str(o["id"]) for o in hs_orgs}
     if current_hs and current_hs not in hs_ids:
         # Current healthsite is not one of my orgs — keep it selectable so a
         # save doesn't silently clear it.
         hs_options.append(Option(hs.get("name") or current_hs, value=current_hs, selected=True))
     hs_options += [
         Option(o.get("name", ""), value=o["id"], selected=(str(o["id"]) == current_hs))
-        for o in my_orgs
+        for o in hs_orgs
     ]
     edit_rows = [
         _edit_row(_("device_detail.healthsite"),
@@ -159,20 +164,26 @@ def _ownership_card(device: dict, me: dict, my_orgs: list, all_orgs: list, _):
     ]
     if can_set_maint:
         current_maint = str(device.get("organization_maintenance_id") or "")
-        engineering = [o for o in all_orgs if (o.get("type") or "") == "engineering"]
-        maint_options = [
+        # Only teams the user is a member of; any other is found with the
+        # search pop-up, and the current one is always kept (below).
+        engineering = [o for o in my_orgs if (o.get("type") or "") == "engineering"]
+        maint_options = [Option(_("new_device.no_maintenance_org"), value="",
+                                selected=not current_maint)]
+        maint_options += [
             Option(o.get("name", ""), value=o["id"],
                    selected=(str(o["id"]) == current_maint))
             for o in engineering
         ]
         if current_maint and current_maint not in {str(o["id"]) for o in engineering}:
             # Same guard as the healthsite select: never drop the current value.
-            maint_options.insert(0, Option(maint_org.get("name") or current_maint,
+            maint_options.insert(1, Option(maint_org.get("name") or current_maint,
                                            value=current_maint, selected=True))
         edit_rows.append(
             _edit_row(_("device_detail.maintenance_org"),
-                      Select(*maint_options, name="organization_maintenance_id",
-                             cls="input", style="max-width:260px;")),
+                      Div(Select(*maint_options, name="organization_maintenance_id",
+                                 id="edit-maintenance-org", cls="input",
+                                 style="max-width:260px;"),
+                          *maintenance_picker(_, "edit-maintenance-org"))),
         )
 
     save, cancel = _save_cancel(card_id, _)
@@ -629,12 +640,6 @@ async def get(req, device_id: str):
         my_orgs = await org_api.get_my_organizations(token)
     except Exception:
         my_orgs = []
-    all_orgs = []
-    if can_set_maint:
-        try:
-            all_orgs = await org_api.get_organizations(token)
-        except Exception:
-            all_orgs = []
 
     faults = list(payload.get("fault_reports") or [])
     logs = list(payload.get("maintenance_logs") or [])
@@ -662,7 +667,7 @@ async def get(req, device_id: str):
           style="font-size:0.875rem;color:var(--c-text-3);text-decoration:none;margin-bottom:14px;display:inline-block;"),
         Div(
             Div(
-                Div(f"{cat.get('icon', '🏥')} {category_label(cat, lang)}",
+                Div(category_icon(cat), category_label(cat, lang),
                     style="font-size:0.8rem;color:var(--c-text-3);margin-bottom:4px;"),
                 H1(d.get("name", ""), style="margin-bottom:4px;"),
                 P(f"{d.get('manufacturer', '')} {d.get('model', '')} · {d.get('location', _('device_detail.no_location'))}",
@@ -672,7 +677,7 @@ async def get(req, device_id: str):
                 style="flex-shrink:0;"),
             cls="page-header", style="margin-bottom:14px;"
         ),
-        _ownership_card(d, me, my_orgs, all_orgs, _),
+        _ownership_card(d, me, my_orgs, _),
         Div(_info_card(d, categories, lang, _), _maintenance_card(d, _),
             cls="two-col", style="margin-bottom:16px;"),
         Div(_photo_card(d, device_id, _), _map_card(d, device_id, _),
@@ -739,8 +744,10 @@ async def post(req, device_id: str,
             data[key] = value.strip()
     if healthsite_id is not None:
         data["healthsite_id"] = healthsite_id.strip() or None
-    if (organization_maintenance_id or "").strip():
-        data["organization_maintenance_id"] = organization_maintenance_id.strip()
+    # Only sent when the field was on the form (the user may set it); empty
+    # means no maintenance organization.
+    if organization_maintenance_id is not None:
+        data["organization_maintenance_id"] = organization_maintenance_id.strip() or None
 
     try:
         await devices_api.update_device(token, device_id, data)

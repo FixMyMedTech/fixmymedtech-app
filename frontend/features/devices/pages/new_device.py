@@ -24,8 +24,10 @@ from features.groups.pages.groups_page import (
     GEOLOC_JS, _hs_dialog, _invite_flash, _parse_search, _search_error, create_facility,
     facility_coords,
 )
-from features.documents.components import DOCS_CSS, ifixit_picker
-from features.documents.pages import attach_selected
+from features.documents.components import DOCS_CSS, document_finder
+import features.documents.api as docs_api
+from features.documents.pages import attach_selected, attach_library_selected
+from features.devices.pages.maintenance_search import maintenance_picker
 from posthog_client import posthog_client
 rt = APIRouter()
 # ══════════════════════════════════════════════════════════════
@@ -72,10 +74,11 @@ def _uid_error_redirect(lang, device_id):
 
 def _default_org_id(orgs, selected: str = ""):
     """Responsible organization default: an org the user admins, else the
-    healthsite they just picked. Pending orgs are never admin, so they cannot
-    win this default unless nothing else applies."""
-    ids = {o["id"] for o in orgs}
-    admin_orgs = [o for o in orgs if o.get("role") == "admin" and not o.get("pending")]
+    healthsite they just picked. Only organizations the user is a member of
+    count: a pending join request does not let them register a device."""
+    members = [o for o in orgs if not o.get("pending")]
+    ids = {o["id"] for o in members}
+    admin_orgs = [o for o in members if o.get("role") == "admin"]
     # Prefer the user's maintenance (engineering) org, then any other admin org
     # that is not the healthsite just picked (e.g. a clinic they just created).
     for o in admin_orgs:
@@ -88,7 +91,25 @@ def _default_org_id(orgs, selected: str = ""):
         return o["id"]
     if selected and selected in ids:
         return selected
-    return ""
+    return members[0]["id"] if members else ""
+
+
+def _member_maintenance_orgs(orgs):
+    """Engineering organizations the user is a member of: the maintenance
+    dropdown offers only these. Any other team is found with the search
+    pop-up, which adds the chosen one to the dropdown."""
+    return [o for o in orgs
+            if not o.get("pending") and (o.get("type") or "") == "engineering"]
+
+
+def _member_healthsites(orgs, selected: str = ""):
+    """Health sites for the healthsite dropdown: the user's hospitals, clinics,
+    health centres and labs, never an engineering (maintenance or
+    manufacturer) group. Pending join requests are always clinics joined from
+    the healthsite search, so they stay. The clinic just picked or imported
+    (`selected`) is kept whatever its type."""
+    return [o for o in orgs
+            if (o.get("type") or "") != "engineering" or str(o.get("id")) == str(selected)]
 
 
 async def _orgs_with_pending(token, orgs):
@@ -134,7 +155,7 @@ async def get(req):
         content = Div(
                 Div(
                     Script(src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"),
-                    Div("📸", style="width:56px;height:56px;background:var(--c-green-lt);color:var(--c-green);border-radius:50%;font-size:1.4rem;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"),
+                    Div(lucide("scan"), cls="empty-ico", style="margin:0 auto 16px;"),
                     H2(_("new_device.scan_heading")),
                     P(_("new_device.scan_desc"), style="margin-top:8px;"),
                     qr_scanner_component(target_url="/scan-result", lang=lang,
@@ -152,7 +173,8 @@ async def get(req):
             return RedirectResponse("/login?expired=1", status_code=302)
         return page_shell(
                 Div(
-                    Div("⚠", style="font-size:2rem;display:block;margin-bottom:10px;"),
+                    Div(lucide("alert"), cls="empty-ico",
+                        style="background:var(--danger-tint);color:var(--danger);margin:0 auto 16px;"),
                     H2(_("new_device.access_denied")),
                     P(_("new_device.access_msg")),
                     style="text-align:center;padding:60px 24px;"
@@ -164,7 +186,8 @@ async def get(req):
     except Exception:
         return page_shell(
                 Div(
-                    Div("⚠", style="font-size:2rem;display:block;margin-bottom:10px;"),
+                    Div(lucide("alert"), cls="empty-ico",
+                        style="background:var(--danger-tint);color:var(--danger);margin:0 auto 16px;"),
                     H2(_("new_device.access_denied")),
                     P(_("new_device.access_msg")),
                     style="text-align:center;padding:60px 24px;"
@@ -194,7 +217,8 @@ async def get(req, code: str = ""):
         if existing:
             d = existing.get("device", {})
             content = Div(
-                Div("✅", style="width:56px;height:56px;background:var(--c-green-lt);color:var(--c-green);border-radius:50%;font-size:1.4rem;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"),
+                Div(lucide("check"), cls="empty-ico",
+                    style="background:var(--ok-tint);color:var(--ok);margin:0 auto 16px;"),
                 H2(_("new_device.already_heading")),
                 P(_("new_device.already_msg"), style="margin-top:8px;"),
                 Div(
@@ -206,7 +230,7 @@ async def get(req, code: str = ""):
                     Input(type="hidden", id="loc-lat", name="latitude"),
                     Input(type="hidden", id="loc-lng", name="longitude"),
                     Button(
-                        "📍 " + _("new_device.capture_location"),
+                        lucide("map-pin"), " ", _("new_device.capture_location"),
                         type="button", cls="btn btn-secondary btn-sm",
                         onclick="getLocation()",
                         style="margin-top:16px;"
@@ -321,6 +345,7 @@ def _wizard_script(device_id: str, step_tmpl: str):
     }
 
     let current = 1;
+    let savedResponsible = '';
     try {
         const s = sessionStorage.getItem(KEY + '.step');
         if (s) current = parseInt(s, 10) || 1;
@@ -337,8 +362,35 @@ def _wizard_script(device_id: str, step_tmpl: str):
                     else el.value = d[name];
                 } catch (e2) {}
             });
+            savedResponsible = d.organization_id || '';
         }
     } catch (e) {}
+
+    // Responsible organization: the user's own organizations (from the server)
+    // plus the healthsite and maintenance team chosen above, which may be
+    // organizations the user does not belong to.
+    function syncResponsible(preferred) {
+        const sel = form.elements['organization_id'];
+        if (!sel) return;
+        const want = preferred || sel.value;
+        Array.from(sel.options).forEach(function (o) { if (o.dataset.extra) o.remove(); });
+        const have = new Set(Array.from(sel.options).map(function (o) { return o.value; }));
+        ['healthsite_id', 'organization_maintenance_id'].forEach(function (name) {
+            const src = form.elements[name];
+            if (!src || !src.value || have.has(src.value)) return;
+            const o = new Option(src.options[src.selectedIndex].text, src.value);
+            o.dataset.extra = '1';
+            sel.add(o);
+            have.add(src.value);
+        });
+        if (want && have.has(want)) sel.value = want;
+        else if (sel.options.length && !have.has(sel.value)) sel.selectedIndex = 0;
+    }
+    syncResponsible(savedResponsible);
+    ['healthsite_id', 'organization_maintenance_id'].forEach(function (name) {
+        const src = form.elements[name];
+        if (src) src.addEventListener('change', function () { syncResponsible(); save(); });
+    });
 
     // A healthsite search/import reloads the page (full navigation) after the
     // user may already have picked a photo on step 2. Browsers clear file
@@ -390,33 +442,135 @@ def _wizard_script(device_id: str, step_tmpl: str):
              .replace("@@STEP_TMPL@@", json.dumps(step_tmpl)))
 
 
+CAT_PICKER_CSS = """
+.cat-pick { position:relative; }
+.cat-pick-btn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; cursor:pointer; }
+.cat-pick-btn .cat-pick-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cat-pick-btn.is-empty .cat-pick-label { color:var(--c-text-3); }
+.cat-pick-ico { display:inline-flex; color:var(--primary); flex-shrink:0; }
+.cat-pick-ico svg, .cat-pick-chev svg { width:18px; height:18px; }
+.cat-pick-chev { display:inline-flex; color:var(--c-text-3); }
+.cat-pick-list { position:absolute; z-index:40; left:0; right:0; top:calc(100% + 4px); max-height:320px;
+  overflow-y:auto; background:var(--c-surface); border:1px solid var(--c-border);
+  border-radius:var(--radius-panel, 12px); box-shadow:var(--shadow-float); padding:6px; }
+.cat-pick-opt { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0;
+  background:none; border-radius:8px; text-align:left; font:inherit; color:var(--c-text); cursor:pointer; }
+.cat-pick-opt:hover, .cat-pick-opt:focus-visible { background:var(--primary-tint); outline:none; }
+.cat-pick-opt[aria-selected="true"] { background:var(--primary-tint); font-weight:600; }
+.cat-pick-native { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+"""
+
+CAT_PICKER_JS = """
+(function () {
+    const sel = () => document.getElementById('category');
+    const btn = () => document.getElementById('category-btn');
+    const list = () => document.getElementById('category-list');
+    function open(on) {
+        list().hidden = !on;
+        btn().setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (on) {
+            const cur = list().querySelector('[aria-selected="true"]') || list().querySelector('.cat-pick-opt');
+            if (cur) { cur.focus(); cur.scrollIntoView({ block: 'nearest' }); }
+        }
+    }
+    // Show the native select's value on the button (also after the wizard
+    // restores saved fields, which sets the value without an event).
+    window.catSync = function () {
+        const v = sel().value;
+        let chosen = null;
+        list().querySelectorAll('.cat-pick-opt').forEach(function (o) {
+            const on = o.dataset.value === v && v !== '';
+            o.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) chosen = o;
+        });
+        const b = btn();
+        const ico = b.querySelector('.cat-pick-ico'), label = b.querySelector('.cat-pick-label');
+        if (chosen) {
+            ico.innerHTML = chosen.querySelector('.cat-pick-ico').innerHTML;
+            label.textContent = chosen.querySelector('.cat-pick-label').textContent;
+            b.classList.remove('is-empty');
+        } else {
+            label.textContent = sel().options[0].text;
+            b.classList.add('is-empty');
+        }
+    };
+    window.catToggle = function () { open(list().hidden); };
+    window.catChoose = function (o) {
+        sel().value = o.dataset.value;
+        sel().dispatchEvent(new Event('change', { bubbles: true }));
+        open(false);
+        btn().focus();
+    };
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.cat-pick') && !list().hidden) open(false);
+    });
+    document.addEventListener('keydown', function (e) {
+        if (list().hidden) return;
+        if (e.key === 'Escape') { open(false); btn().focus(); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const opts = Array.from(list().querySelectorAll('.cat-pick-opt'));
+            const i = opts.indexOf(document.activeElement);
+            const n = e.key === 'ArrowDown' ? Math.min(i + 1, opts.length - 1) : Math.max(i - 1, 0);
+            opts[n].focus();
+        }
+    });
+    catSync();
+    window.addEventListener('load', catSync);
+})();
+"""
+
+
 def _device_form(lang, device_id: str, orgs, selected: str = ""):
     _ = make_t(lang)
 
-    from features.devices.static.guides import GUIDES, CATEGORY_ICONS, CATEGORY_FALLBACKS
+    from features.devices.static.guides import GUIDES, CATEGORY_FALLBACKS
 
-    cat_options = [Option(_("new_device.category_placeholder"), value="")]
-    for g in GUIDES:
-        content = g.get(lang) or g
-        icon = CATEGORY_ICONS.get(g["slug"], "🏥")
-        title = content.get('title')
-        cat_options.append(Option(f"{icon} {title}", value=g["slug"],
-                                  data_first=(title or "").split()[0] if title else ""))
-    other_label = CATEGORY_FALLBACKS.get("other", {}).get(lang, "Other")
-    cat_options.append(Option(f"🏥 {other_label}", value="other",
-                              data_first=(other_label or "").split()[0] if other_label else ""))
+    # (slug, title) in the order shown. The native select stays the form field
+    # (the wizard saves and restores it, autoName reads it); the icon list is
+    # what the user sees, because an <option> cannot hold an icon.
+    cats = [(g["slug"], (g.get(lang) or g).get("title") or g["slug"]) for g in GUIDES]
+    cats.append(("other", CATEGORY_FALLBACKS.get("other", {}).get(lang, "Other")))
+    cat_placeholder = _("new_device.category_placeholder")
+    cat_options = [Option(cat_placeholder, value="")] + [
+        Option(title, value=slug, data_first=title.split()[0] if title else "")
+        for slug, title in cats
+    ]
+    cat_picker = Div(
+        Button(Span(lucide("devices"), cls="cat-pick-ico"), Span(cat_placeholder, cls="cat-pick-label"),
+               Span(lucide("chevron-down"), cls="cat-pick-chev"),
+               type="button", id="category-btn", cls="input cat-pick-btn",
+               aria_haspopup="listbox", aria_expanded="false", onclick="catToggle()"),
+        Div(*[Button(Span(lucide(CATEGORY_ICONS.get(slug, "devices")), cls="cat-pick-ico"),
+                     Span(title, cls="cat-pick-label"),
+                     type="button", role="option", cls="cat-pick-opt", data_value=slug,
+                     onclick="catChoose(this)")
+              for slug, title in cats],
+            id="category-list", cls="cat-pick-list", role="listbox", hidden=True),
+        Select(*cat_options, id="category", name="category_id", cls="cat-pick-native",
+               onchange="autoName();catSync()", tabindex="-1", aria_hidden="true"),
+        Style(CAT_PICKER_CSS), Script(CAT_PICKER_JS),
+        cls="cat-pick",
+    )
 
     default_org = _default_org_id(orgs, selected)
+    # Only organizations the user is a member of, whatever their role there.
     org_options = [
-        Option(
-            f"{o['name']} · {_pending_label(_)}" if o.get("pending") else o["name"],
-            value=o["id"],
-            selected=(o["id"] == default_org),
-        )
-        for o in orgs
+        Option(o["name"], value=o["id"], selected=(o["id"] == default_org))
+        for o in orgs if not o.get("pending")
+    ]
+    maint_orgs = _member_maintenance_orgs(orgs)
+    # Pre-select the user's own workshop, so an engineer registering their
+    # team's devices doesn't have to pick it. Otherwise: no maintenance.
+    default_maint = str(maint_orgs[0]["id"]) if maint_orgs else ""
+    maint_options = [Option(_("new_device.no_maintenance_org"), value="",
+                            selected=(default_maint == ""))]
+    maint_options += [
+        Option(o.get("name", ""), value=str(o["id"]), selected=(str(o["id"]) == default_maint))
+        for o in maint_orgs
     ]
     hs_options = [Option(_("new_device.select_healthsite"), value="")]
-    for o in orgs:
+    for o in _member_healthsites(orgs, selected):
         label = (
             f"{o['name']} · {_pending_label(_)}" if o.get("pending") else o["name"]
         )
@@ -434,9 +588,8 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
         Div(
             H3(_("new_device.basic_info"), style="font-size:1rem;margin-bottom:14px;color:var(--c-text-2);"),
             Div(
-                Div(Label(_("new_device.category_label"), cls="label", for_="category"),
-                    Select(*cat_options, id="category", name="category_id", cls="input",
-                        onchange="autoName()"),
+                Div(Label(_("new_device.category_label"), cls="label", for_="category-btn"),
+                    cat_picker,
                     cls="form-group"),
                 Div(Label(_("new_device.manufacturer_label"), cls="label", for_="manufacturer"),
                     Input(id="manufacturer", name="manufacturer", cls="input",
@@ -460,7 +613,10 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
                 Div(Label(_("new_device.name_label"), cls="label", for_="device-name"),
                     Input(id="device-name", name="name", value=_("new_device.name_unknown"),
                         cls="input", oninput="onNameEdited()",
-                        data_unknown=_("new_device.name_unknown")),
+                        data_unknown=_("new_device.name_unknown"),
+                        aria_describedby="device-name-hint"),
+                    P(_("new_device.name_hint"), id="device-name-hint",
+                      style="font-size:0.78rem;color:var(--c-text-3);margin:4px 0 0;"),
                     cls="form-group"),
                 Div(Label(_("new_device.year_label"), cls="label"),
                     Input(name="manufacture_year", type="number", cls="input",
@@ -591,7 +747,7 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
             Div(
                 Div(
                     Button(
-                        "📍 " + _("new_device.capture_location"),
+                        lucide("map-pin"), " ", _("new_device.capture_location"),
                         type="button", cls="btn btn-secondary btn-sm",
                         onclick="captureLoc()",
                         style="align-self:flex-start;white-space:nowrap;flex-centre:0;"
@@ -626,7 +782,7 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
                 Div(
                     Div(Label(_("new_device.healthsite_label"), cls="label", for_="healthsite_id"),
                         Select(*hs_options, id="healthsite_id", name="healthsite_id", cls="input"),
-                        Button("🔍 " + _("new_device.search_healthsite_btn"), type="button",
+                        Button(lucide("search"), " ", _("new_device.search_healthsite_btn"), type="button",
                                                         cls="btn btn-secondary btn-sm",
                                                         onclick="document.getElementById('hsDialog').showModal()",
                                                         style="white-space:nowrap;flex-shrink:0;gap:10px;margin-top:8px;"),
@@ -639,8 +795,19 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
                 cls="form-group"
             ),
             Div(
+                Div(Label(_("device_detail.maintenance_org"), cls="label",
+                          for_="organization_maintenance_id"),
+                    Select(*maint_options, id="organization_maintenance_id",
+                           name="organization_maintenance_id", cls="input"),
+                    P(_("new_device.maintenance_org_hint"),
+                      style="font-size:0.8rem;color:var(--c-text-3);margin-top:4px;"),
+                    *maintenance_picker(_, "organization_maintenance_id",
+                                        storage_key=f"fmm_new_{device_id}.maint"),
+                    cls="form-group"),
                 Div(Label(_("new_device.org_label"), cls="label", for_="organization_id"),
                     Select(*org_options, id="organization_id", name="organization_id", cls="input"),
+                    P(_("new_device.org_hint"),
+                      style="font-size:0.8rem;color:var(--c-text-3);margin-top:4px;"),
                     cls="form-group"),
                 cls="form-row"
             ),
@@ -686,13 +853,13 @@ def _device_form(lang, device_id: str, orgs, selected: str = ""):
                 cls="form-group"),
             cls="card", style="margin-bottom:14px;", data_step="5"
         ),
-        # Optional: attach manuals from iFixit while registering. The search
-        # starts from the manufacturer and model typed above.
+        # Optional: attach documents while registering. One search covers the
+        # FixMyMedTech library and iFixit; a PDF can be uploaded when neither
+        # has it.
         Div(
             Style(DOCS_CSS),
-            H3(_("docs.find_heading"), style="font-size:1rem;margin-bottom:6px;color:var(--c-text-2);"),
-            P(_("docs.registration_hint"), style="font-size:.85rem;margin-bottom:6px;"),
-            ifixit_picker(_),
+            H3(_("docs.finder_heading"), style="font-size:1rem;margin-bottom:6px;color:var(--c-text-2);"),
+            document_finder(_, lang),
             cls="card", style="margin-bottom:14px;", data_step="5"
         ),
         Div(
@@ -817,13 +984,20 @@ async def post(req, device_id: str, osm_id: str = "", osm_type: str = "", name: 
     if existing_org_id.strip():
         org_id = existing_org_id.strip()
         try:
-            result = await org_api.join_organization(token, org_id, role=role)
+            result = await org_api.join_organization(token, org_id, role=role,
+                                                     admin_email=admin_email.strip())
             msg = _("groups.join_added").format(name=result.get("name", ""))
+            if result.get("invited"):
+                msg += " " + _("groups.admin_invited").format(email=result["invited"])
             return _select_and_return(req, device_id, org_id, msg)
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 409:
                 # Already a member or already requested: just select it.
                 return _select_and_return(req, device_id, org_id, str(e), ok=False)
+            if e.response.status_code in (400, 422):
+                # e.g. no administrator yet and no email given
+                return RedirectResponse(
+                    f"/device/{device_id}/new?flash={quote(str(e))}", status_code=302)
         except Exception:
             pass
         return RedirectResponse(
@@ -916,6 +1090,8 @@ async def post(req, device_id: str):
     if device_id:         payload["id"]        = device_id
     if field("organization_id"): payload["organization_id"]  = field("organization_id")
     if field("healthsite_id"):   payload["healthsite_id"]    = field("healthsite_id")
+    if field("organization_maintenance_id"):
+        payload["organization_maintenance_id"] = field("organization_maintenance_id")
     if field("manufacturer"):    payload["manufacturer"]     = field("manufacturer")
     if field("model"):           payload["model"]            = field("model")
     if field("serial_number"):   payload["serial_number"]    = field("serial_number")
@@ -927,6 +1103,12 @@ async def post(req, device_id: str):
     if field("next_maintenance"):payload["next_maintenance"] = field("next_maintenance")
     if field("notes"):           payload["notes"]            = field("notes")
 
+    def back_with_error(msg: str):
+        # The wizard restores the typed values from sessionStorage, so only the
+        # reason needs to travel back.
+        return RedirectResponse(
+            f"/device/{device_id}/new?flash={quote(msg)}", status_code=303)
+
     try:
         if field("manufacture_year"):
             payload["manufacture_year"] = int(field("manufacture_year"))
@@ -934,11 +1116,31 @@ async def post(req, device_id: str):
             payload["latitude"] = float(field("latitude"))
         if field("longitude"):
             payload["longitude"] = float(field("longitude"))
-        await devices_api.create_device(token, payload)
+    except ValueError:
+        return back_with_error(_("new_device.err_invalid_number"))
 
-        # Optionally upload a photo (camera capture or file picker) to MinIO.
-        photo = form.get("photo") or form.get("photo_camera")
-        if photo is not None and getattr(photo, "filename", ""):
+    try:
+        await devices_api.create_device(token, payload)
+    except httpx.HTTPStatusError as e:
+        status = e.response.status_code
+        if status == 401:
+            auth_helper.clear_session(req)
+            return RedirectResponse("/login?expired=1", status_code=302)
+        if status == 403:
+            key = ("new_device.err_no_org" if "No organization membership" in str(e)
+                   else "new_device.err_not_member")
+            return back_with_error(_(key))
+        return back_with_error(_("new_device.err_failed").format(detail=str(e)))
+    except Exception:
+        return back_with_error(_("new_device.err_failed").format(detail=""))
+
+    # The device exists from here on. Photo and documents are best effort: a
+    # failure must not send the user back to a wizard for a device that is
+    # already registered.
+    photo = form.get("photo") or form.get("photo_camera")
+    has_photo = bool(getattr(photo, "filename", ""))
+    if photo is not None and has_photo:
+        try:
             photo_data = await photo.read()
             if photo_data:
                 await devices_api.upload_device_photo(
@@ -947,20 +1149,47 @@ async def post(req, device_id: str):
                     photo_data,
                     photo.content_type,
                 )
-        # Documents ticked in the iFixit picker. Best effort: the device is
-        # registered either way, and documents can be added on its page.
+        except Exception:
+            pass
+    attached_documents = 0
+    try:
         attached_documents = await attach_selected(token, device_id, form.getlist("ifixit_doc"))
-        if posthog_client is not None:
+        attached_documents += await attach_library_selected(token, device_id, form.getlist("library_doc"))
+    except Exception:
+        pass
+    upload_error = None
+    doc_file = form.get("doc_file")
+    if getattr(doc_file, "filename", ""):
+        try:
+            content = await doc_file.read()
+            if content:
+                title = (form.get("doc_title") or "").strip() or os.path.splitext(doc_file.filename)[0]
+                await docs_api.upload(token, device_id, doc_file.filename, content, title,
+                                      form.get("doc_type") or "general_guide",
+                                      form.get("doc_language") or "en")
+                attached_documents += 1
+        except httpx.HTTPStatusError as e:
+            upload_error = str(e) if e.response.status_code < 500 else ""
+        except Exception:
+            upload_error = ""
+    if posthog_client is not None:
+        try:
             posthog_client.capture(
                 event="device_registered",
                 properties={
                     "category_id": payload.get("category_id", ""),
-                    "has_photo": bool(getattr(photo, "filename", "")),
+                    "has_photo": has_photo,
                     "attached_documents": attached_documents,
                 },
             )
-        # Consumed: don't carry this clinic into the next registration.
-        req.session.pop("last_healthsite", None)
-        return RedirectResponse(f"/device/{device_id}", status_code=303)
-    except Exception:
-        return RedirectResponse(f"/device/{device_id}/new", status_code=303)
+        except Exception:
+            pass
+    # Consumed: don't carry this clinic into the next registration.
+    req.session.pop("last_healthsite", None)
+    if upload_error is not None:
+        # The device is registered but the PDF was not: open its documents
+        # section with the error so the user can try the upload again there.
+        return RedirectResponse(
+            f"/devices/{device_id}/edit?docs=error&docs_detail={quote(upload_error)}#documents",
+            status_code=303)
+    return RedirectResponse(f"/device/{device_id}", status_code=303)

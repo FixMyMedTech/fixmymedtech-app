@@ -14,7 +14,7 @@ from sqlalchemy.orm import selectinload
 from config.db_config import get_db
 from utils.profile import get_current_profile
 from models.models import (
-    Device, DeviceCategory, MaintenanceLog, FaultReport, Profile, OrgJoinRequest,
+    Device, DeviceCategory, MaintenanceLog, FaultReport, Profile, Organization,
 )
 from config.storage import upload_file, get_file
 from config.db_config import AsyncSessionLocal
@@ -44,6 +44,8 @@ class DeviceCreate(BaseModel):
     name: str
     organization_id: Optional[UUID] = None
     healthsite_id: Optional[UUID] = None
+    # Who services the device. None: no maintenance organization.
+    organization_maintenance_id: Optional[UUID] = None
     manufacturer: Optional[str] = None
     model: Optional[str] = None
     serial_number: Optional[str] = None
@@ -136,7 +138,8 @@ def _device_payload(device: Device) -> dict:
     return {
         "id": str(device.id),
         "organization_id": str(device.organization_id),
-        "organization_maintenance_id": str(device.organization_maintenance_id),
+        "organization_maintenance_id": (str(device.organization_maintenance_id)
+                                        if device.organization_maintenance_id else None),
         "healthsite_id": str(device.healthsite_id) if device.healthsite_id else None,
         "category_id": device.category_id,
         "name": device.name,
@@ -336,18 +339,6 @@ async def get_device(
     }
 
 
-async def _pending_request_role(db: AsyncSession, profile_id, org_id):
-    """Role carried by the caller's pending join request for this org, if any."""
-    result = await db.execute(
-        select(OrgJoinRequest.role).where(
-            OrgJoinRequest.profile_id == profile_id,
-            OrgJoinRequest.organization_id == org_id,
-            OrgJoinRequest.status == "pending",
-        )
-    )
-    return result.scalar_one_or_none()
-
-
 @router.post("/")
 async def create_device(
     body: DeviceCreate,
@@ -361,25 +352,26 @@ async def create_device(
     if not org_id:
         raise HTTPException(status_code=403, detail="No organization membership")
 
-    role = profile.get_role_for_org(org_id)
-    if role is None:
-        # Not a member yet. A pending join request allows registering a device
-        # in that clinic, carrying the role that was requested. Device *listing*
-        # stays membership-gated, so nothing else in the org is exposed.
-        role = await _pending_request_role(db, profile.id, org_id)
-        if role is None:
-            raise HTTPException(status_code=403, detail="Not authorized")
+    # The responsible organization is one the user is a member of (any role),
+    # or the healthsite or maintenance organization chosen for this device.
+    if profile.get_role_for_org(org_id) is None:
+        if org_id not in {body.healthsite_id, body.organization_maintenance_id}:
+            raise HTTPException(status_code=403, detail="Not a member of this organization")
+        if not await db.get(Organization, org_id):
+            raise HTTPException(status_code=400, detail="Organization not found")
 
-    if role not in ("admin", "technician"):
-        raise HTTPException(status_code=403, detail="Not authorized")
+    maint_id = body.organization_maintenance_id
+    if maint_id is not None and not await db.get(Organization, maint_id):
+        raise HTTPException(status_code=400, detail="Maintenance organization not found")
 
     payload = body.model_dump(exclude_none=True)
     payload.pop("organization_id", None)
+    payload.pop("organization_maintenance_id", None)
     payload.setdefault("next_maintenance", add_months(date.today(), 6))
     device = Device(
         **payload,
         organization_id=org_id,
-        organization_maintenance_id=org_id,
+        organization_maintenance_id=maint_id,
         registered_by=profile.id,
     )
     db.add(device)
@@ -388,7 +380,7 @@ async def create_device(
 
     if welcome_enabled():
         spawn(announce_new_device(profile.id))
-    return device
+    return _device_payload(device)
 
 
 @router.patch("/{device_id}")
@@ -406,7 +398,8 @@ async def update_device(
     if not _can_edit_device(profile, device):
         raise HTTPException(status_code=403, detail="Not authorized")
 
-    if body.organization_maintenance_id is not None:
+    # Sent at all, null included: null clears it (no maintenance organization).
+    if "organization_maintenance_id" in body.model_fields_set:
         if not _can_set_maintenance_org(profile, device):
             raise HTTPException(status_code=403, detail="Only the admin of the owning organization, of the healthsite, or of the organization currently maintaining the device can change the maintenance organization")
 
@@ -415,9 +408,6 @@ async def update_device(
         raise HTTPException(status_code=400, detail="Invalid status")
     if payload.get("acquisition_type") is not None and payload["acquisition_type"] not in ACQUISITION_TYPES:
         raise HTTPException(status_code=400, detail="Invalid acquisition type")
-    # organization_maintenance_id is NOT NULL — clear requests are ignored.
-    if payload.get("organization_maintenance_id") is None:
-        payload.pop("organization_maintenance_id", None)
     for key, value in payload.items():
         setattr(device, key, value)
 

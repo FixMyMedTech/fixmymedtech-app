@@ -24,9 +24,27 @@ DOCS_CSS = """
 .ifx-page-title { font-weight:600; font-size:.85rem; margin-bottom:6px; }
 .ifx-doc { display:flex; align-items:flex-start; gap:8px; padding:6px 0; font-size:.85rem; cursor:pointer; }
 .ifx-doc input { margin-top:3px; }
+.df-group { margin-top:14px; }
+.df-results { max-height:360px; overflow-y:auto; padding-right:4px; }
+.df-ico { display:inline-flex; color:var(--c-text-3); vertical-align:-3px; }
+.df-ico svg { width:16px; height:16px; }
+.df-group-title { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em;
+  color:var(--c-text-3); margin-bottom:4px; }
+.df-upload { margin-top:18px; padding-top:16px; border-top:1px solid var(--c-border); }
+.df-upload-title { font-weight:600; font-size:.9rem; color:var(--c-text-2); margin-bottom:4px; }
 .doc-form-row { display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px; }
 @media (max-width: 640px) { .doc-form-row { grid-template-columns:1fr; } }
 """
+
+
+TYPE_LUCIDE = {"user_manual": "book-open", "service_manual": "wrench", "quick_guide": "clipboard",
+               "diagram": "layers", "general_guide": "file-text"}
+
+
+def type_icon(t: str):
+    """Lucide icon for a document type (the design system has no emoji)."""
+    from components import lucide
+    return Span(lucide(TYPE_LUCIDE.get(t, "file-text")), cls="df-ico")
 
 
 def type_label(_, t: str) -> str:
@@ -84,7 +102,7 @@ def ifixit_results(_, pages: list, error: str = ""):
             Div(A(p["title"], href=p["url"], target="_blank", rel="noopener"), cls="ifx-page-title"),
             *[Label(
                 Input(type="checkbox", name="ifixit_doc", value=f"{d['ifixit_document_id']}|{p['title']}"),
-                Span(TYPE_ICONS.get(d["type"], "📄"), " ", d["title"],
+                Span(type_icon(d["type"]), " ", d["title"],
                      Span(" · " + " · ".join(_meta(_, d)), style="color:var(--c-text-3);")),
                 cls="ifx-doc",
               ) for d in p["documents"]],
@@ -133,6 +151,130 @@ def ifixit_picker(_, query: str = "", submit_label: str = ""):
         Button(submit_label, type="submit", cls="btn btn-primary", style="margin-top:12px;") if submit_label else "",
         Script(PICKER_JS),
         cls="ifx-picker", data_searching=_("docs.searching"), data_error=_("docs.ifixit_error"),
+    )
+
+
+def library_results(_, docs: list):
+    """Checkboxes for documents already in the FixMyMedTech library."""
+    if not docs:
+        return P(_("docs.library_no_results"), style="color:var(--c-text-3);font-size:.875rem;")
+    return Div(*[
+        Label(
+            Input(type="checkbox", name="library_doc", value=d["id"]),
+            Span(type_icon(d.get("type")), " ",
+                 A(d.get("title", ""), href=d.get("url") or "#", target="_blank", rel="noopener"),
+                 Span(" · " + " · ".join(_meta(_, d)), style="color:var(--c-text-3);"),
+                 Span(_("docs.source_ifixit") if d.get("source") == "ifixit" else _("docs.source_upload"),
+                      cls=f"doc-src {'ifixit' if d.get('source') == 'ifixit' else ''}")),
+            cls="ifx-doc",
+        ) for d in docs
+    ])
+
+
+def finder_results(_, library: list, pages: list, ifixit_error: str = ""):
+    """Both result groups of the document finder. iFixit documents that are
+    already in the library are listed once, under the library."""
+    known = {d.get("ifixit_document_id") for d in library if d.get("ifixit_document_id")}
+    pages = [{**p, "documents": [d for d in p.get("documents", [])
+                                 if d.get("ifixit_document_id") not in known]} for p in pages]
+    pages = [p for p in pages if p["documents"]]
+    return Div(
+        Div(Div(_("docs.finder_library"), cls="df-group-title"), library_results(_, library),
+            cls="df-group"),
+        Div(Div(_("docs.finder_ifixit"), cls="df-group-title"),
+            ifixit_results(_, pages, error=ifixit_error), cls="df-group"),
+    )
+
+
+FINDER_JS = """
+function dfSearch(btn){
+  var box = btn.closest('.df-picker');
+  var input = box.querySelector('.df-q');
+  if (!input.value.trim()) {
+    // Start from the manufacturer and model typed earlier in the wizard.
+    var parts = [];
+    ['manufacturer', 'model'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el && el.value.trim()) parts.push(el.value.trim());
+    });
+    input.value = parts.join(' ');
+  }
+  var out = box.querySelector('.df-results');
+  if (!input.value.trim()) { input.focus(); return; }
+  // Keep what is already ticked: a new search must not drop it.
+  var kept = Array.from(out.querySelectorAll('input[type=checkbox]:checked')).map(function(c){
+    return c.closest('label');
+  });
+  var status = box.querySelector('.df-status');
+  status.textContent = box.dataset.searching;
+  fetch('/documents/find-results?q=' + encodeURIComponent(input.value.trim()), {credentials: 'same-origin'})
+    .then(function(r){ if (!r.ok) throw new Error(); return r.text(); })
+    .then(function(html){
+      status.textContent = '';
+      out.innerHTML = html;
+      var shown = new Set(Array.from(out.querySelectorAll('input[type=checkbox]')).map(function(c){ return c.name + c.value; }));
+      var keep = box.querySelector('.df-kept');
+      kept.forEach(function(l){
+        var c = l.querySelector('input');
+        if (shown.has(c.name + c.value)) {
+          out.querySelector('input[name="' + c.name + '"][value="' + CSS.escape(c.value) + '"]').checked = true;
+        } else if (!keep.querySelector('input[name="' + c.name + '"][value="' + CSS.escape(c.value) + '"]')) {
+          keep.appendChild(l);
+        }
+      });
+      keep.parentElement.style.display = keep.children.length ? '' : 'none';
+    })
+    .catch(function(){ status.textContent = box.dataset.error; });
+}
+function dfKey(e){ if (e.key === 'Enter') { e.preventDefault(); dfSearch(e.target); } }
+"""
+
+
+def document_finder(_, lang: str):
+    """Registration wizard: search the FixMyMedTech library and iFixit with
+    one box, tick what to attach, or upload a PDF when nothing fits. Put it
+    inside a multipart form: ticked documents are sent as library_doc and
+    ifixit_doc values, the upload as doc_file / doc_title / doc_type /
+    doc_language."""
+    return Div(
+        P(_("docs.finder_hint"), style="font-size:.85rem;margin-bottom:10px;"),
+        Div(
+            Input(type="search", cls="input df-q", placeholder=_("docs.search_placeholder"),
+                  aria_label=_("docs.search"), onkeydown="dfKey(event)", form="df-no-form"),
+            Button(_("docs.search"), type="button", cls="btn btn-secondary", onclick="dfSearch(this)"),
+            style="display:flex;gap:8px;",
+        ),
+        P(cls="df-status", aria_live="polite",
+          style="font-size:.85rem;color:var(--c-text-3);margin:6px 0 0;"),
+        Div(Div(_("docs.finder_selected"), cls="df-group-title"), Div(cls="df-kept"),
+            cls="df-group", style="display:none;"),
+        Div(cls="df-results"),
+        Div(
+            Div(_("docs.finder_upload_heading"), cls="df-upload-title"),
+            P(_("new_device.doc_upload_hint"), style="font-size:.85rem;margin-bottom:10px;"),
+            Div(Label(_("docs.file_label"), cls="label", for_="doc-file"),
+                Input(type="file", id="doc-file", name="doc_file",
+                      accept="application/pdf,.pdf", cls="input"),
+                cls="form-group"),
+            Div(
+                Div(Label(_("docs.title_label"), cls="label", for_="doc-title"),
+                    Input(id="doc-title", name="doc_title", cls="input", maxlength="200",
+                          placeholder=_("new_device.doc_title_placeholder")),
+                    cls="form-group"),
+                Div(Label(_("docs.type_label"), cls="label", for_="doc-type"),
+                    Select(*[Option(type_label(_, t), value=t) for t in TYPES],
+                           id="doc-type", name="doc_type", cls="input"),
+                    cls="form-group"),
+                Div(Label(_("docs.language_label"), cls="label", for_="doc-language"),
+                    Select(*[Option(_(f"docs.lang_{l}"), value=l, selected=(l == lang)) for l in LANGS],
+                           id="doc-language", name="doc_language", cls="input"),
+                    cls="form-group"),
+                cls="doc-form-row",
+            ),
+            cls="df-upload",
+        ),
+        Script(FINDER_JS),
+        cls="df-picker", data_searching=_("docs.finder_searching"), data_error=_("docs.finder_error"),
     )
 
 

@@ -203,7 +203,7 @@ async def get(req, device_id: str):
         back_ref,
         # Device identity
         Div(
-            Div(cat.get("icon","🏥"), cls="dev-icon"),
+            device_icon(cat),
             Div(
                 Div(category_label(cat, lang), cls="dev-cat"),
                 Div(d.get("name",""), cls="dev-name"),

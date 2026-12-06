@@ -36,9 +36,10 @@ async def _get(path: str, token: str = None):
         return r.json()
 
 
-async def _post(path: str, data: dict, token: str = None):
+async def _post(path: str, data: dict, token: str = None, timeout: float = None):
+    """`timeout` in seconds, for slow endpoints; httpx's default (5 s) otherwise."""
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(**({"timeout": timeout} if timeout else {})) as client:
         r = await client.post(f"{API_URL}{path}", json=data, headers=headers)
         _raise(r)
         return r.json()

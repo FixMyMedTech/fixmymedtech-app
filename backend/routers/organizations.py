@@ -1,6 +1,6 @@
 # routers/organizations.py
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 from sqlalchemy import select, or_, func, delete
@@ -10,7 +10,11 @@ from sqlalchemy.orm import selectinload
 from utils.profile import get_current_profile
 from config.db_config import get_db
 from models.models import Organization, Profile, OrgUser, OrgJoinRequest, OrgInvitation, User, Device
-from utils.invitations import find_or_create_user, password_setup_token
+from utils.invitations import (
+    InvitationError, deliver_org_invitation, find_or_create_user, invitation_email_job,
+    password_setup_token, stage_org_invitation,
+)
+from routers.healthsites import _coords, _haversine_km, orgs_with_admin
 
 router = APIRouter()
 
@@ -24,6 +28,9 @@ class OrgUpdate(BaseModel):
     region: Optional[str] = None
     address: Optional[str] = None
     contact_email: Optional[str] = None
+    # GPS position, both or neither. Lets a maintenance team be found nearby.
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
 class MemberRoleUpdate(BaseModel):
@@ -43,6 +50,9 @@ class MemberInvite(BaseModel):
 class OrgJoin(BaseModel):
     org_id: str
     role: str = "technician"
+    # Optional, encouraged when the organization has no administrator yet:
+    # this person is invited to administer it (and can then approve requests).
+    admin_email: Optional[EmailStr] = None
 
 
 @router.get("/")
@@ -69,6 +79,57 @@ async def list_organizations(db: AsyncSession = Depends(get_db)):
         }
         for o in orgs
     ]
+
+
+MAINTENANCE_SEARCH_MAX_KM = 500
+MAINTENANCE_SEARCH_LIMIT = 30
+
+
+@router.get("/maintenance_teams")
+async def search_maintenance_teams(
+    q: Optional[str] = None,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+    radius_km: float = 50,
+    profile: Profile = Depends(get_current_profile),
+    db: AsyncSession = Depends(get_db),
+):
+    """Engineering organizations that can maintain a device, found by name,
+    by distance from a point, or both (the name then filters the nearby ones).
+
+    Nearby search only sees teams whose admin has set the team's location;
+    the closest come first, each with its distance."""
+    name = (q or "").strip()
+    lat, lng = _coords(lat, lng)
+    if not name and lat is None:
+        raise HTTPException(status_code=400, detail="Give a name or a location")
+    radius_km = min(max(radius_km, 1), MAINTENANCE_SEARCH_MAX_KM)
+
+    query = select(Organization).where(Organization.type == "engineering")
+    if name:
+        query = query.where(Organization.name.ilike(f"%{name}%"))
+    if lat is not None:
+        query = query.where(Organization.latitude.is_not(None),
+                            Organization.longitude.is_not(None))
+    orgs = (await db.execute(query.order_by(Organization.name))).scalars().all()
+
+    results = []
+    for o in orgs:
+        distance = None
+        if lat is not None:
+            distance = _haversine_km(lat, lng, o.latitude, o.longitude)
+            if distance > radius_km:
+                continue
+        results.append({
+            "id": str(o.id),
+            "name": o.name,
+            "country": o.country,
+            "region": o.region,
+            "distance_km": round(distance, 1) if distance is not None else None,
+        })
+    if lat is not None:
+        results.sort(key=lambda r: r["distance_km"])
+    return results[:MAINTENANCE_SEARCH_LIMIT]
 
 
 @router.get("/my_organizations")
@@ -116,6 +177,7 @@ async def get_my_organizations(
 @router.post("/join")
 async def join_organization(
     body: OrgJoin,
+    background_tasks: BackgroundTasks,
     profile: Profile = Depends(get_current_profile),
     db: AsyncSession = Depends(get_db),
 ):
@@ -157,6 +219,17 @@ async def join_organization(
         raise HTTPException(
             status_code=409, detail="You already have a pending request for this organization"
         )
+    # With no administrator, nobody can approve the request yet: if an email
+    # was given, invite that person to administer the organization.
+    staged = None
+    admin_email = str(body.admin_email).strip().lower() if body.admin_email else ""
+    if admin_email and str(org_uuid) not in await orgs_with_admin(db, [org_uuid]):
+        try:
+            staged = await stage_org_invitation(db, org, admin_email, profile, role="admin")
+        except InvitationError as e:
+            await db.rollback()
+            raise HTTPException(status_code=e.status, detail=e.detail)
+
     if request:
         # Previously rejected: reopen it rather than stacking history rows.
         request.role = role
@@ -170,7 +243,11 @@ async def join_organization(
             status="pending",
         ))
     await db.commit()
-    return {"requested": 1, "name": org.name, "role": role, "status": "pending"}
+    out = {"requested": 1, "name": org.name, "role": role, "status": "pending", "invited": None}
+    if staged:
+        background_tasks.add_task(deliver_org_invitation, invitation_email_job(staged))
+        out["invited"] = staged["email"]
+    return out
 
 
 @router.get("/my_join_requests")
@@ -871,6 +948,11 @@ async def update_organization(
         org.address = body.address
     if body.contact_email is not None:
         org.contact_email = body.contact_email
+    if body.latitude is not None or body.longitude is not None:
+        lat, lng = _coords(body.latitude, body.longitude)
+        if lat is None:
+            raise HTTPException(status_code=400, detail="Invalid location")
+        org.latitude, org.longitude = lat, lng
 
     await db.commit()
     await db.refresh(org)
@@ -881,4 +963,6 @@ async def update_organization(
         "region": org.region,
         "address": org.address,
         "contact_email": org.contact_email,
+        "latitude": org.latitude,
+        "longitude": org.longitude,
     }

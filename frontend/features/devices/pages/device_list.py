@@ -15,7 +15,7 @@ import features.dashboard.api as dashboard_api
 import features.devices.api as devices_api
 import features.faults.api as faults_api
 
-from components import page_shell, status_badge, fmt_date
+from components import device_thumb, page_shell, status_badge, fmt_date
 from features.devices.static.guides import category_label
 rt = APIRouter()
 
@@ -223,7 +223,7 @@ async def get(req, status: str = "", healthsite_id: str = ""):
         healthsite = d.get("healthsite") or {}
         hs_name = healthsite.get("name", "")
         loc_name = d.get("location", "")
-        cat_text = f"{cat.get('icon','🏥')} {category_label(cat, lang)}"
+        cat_text = category_label(cat, lang)
         nm = d.get("next_maintenance", "")
         overdue = nm and nm < __import__("datetime").datetime.now().isoformat()
 
@@ -254,12 +254,17 @@ async def get(req, status: str = "", healthsite_id: str = ""):
                                 style="font-size:0.8rem;color:var(--c-text-3);"))
 
         rows.append(Tr(
-            Td(
-                Div(d.get("name", ""), style="font-weight:500;font-size:0.875rem;color:var(--c-text);"),
-                Div(cat_text, style="font-size:0.75rem;color:var(--c-text-2);margin-top:2px;"),
-                Div(f"{d.get('manufacturer','')} {d.get('model','')}".strip(),
-                    style="font-size:0.75rem;color:var(--c-text-3);"),
-            ),
+            Td(Div(
+                device_thumb(d),
+                Div(
+                    Div(d.get("name", ""), style="font-weight:500;font-size:0.875rem;color:var(--c-text);"),
+                    Div(cat_text, style="font-size:0.75rem;color:var(--c-text-2);margin-top:2px;"),
+                    Div(" ".join(filter(None, [d.get("manufacturer"), d.get("model")])),
+                        style="font-size:0.75rem;color:var(--c-text-3);"),
+                    style="min-width:0;",
+                ),
+                style="display:flex;align-items:center;gap:12px;",
+            )),
             Td(*loc_children, **{"data-label": _("device_list.col_location")}),
             Td(status_badge(d.get("status", "operational"), lang=lang),
                **{"data-label": _("device_list.col_status")}),

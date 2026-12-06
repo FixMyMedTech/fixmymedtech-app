@@ -3,6 +3,7 @@
 import json
 from contextvars import ContextVar
 
+from urllib.parse import quote
 from fasthtml.common import *
 from i18n import LANGUAGES, t as make_t
 
@@ -530,6 +531,8 @@ tr:hover td { background:var(--c-bg-2); }
 .pub-cross { color:#5eead4; }
 .device-identity { display:flex; align-items:flex-start; gap:12px; padding:16px; background:var(--c-surface); border-bottom:1px solid var(--c-border); }
 .dev-icon { font-size:2rem; flex-shrink:0; }
+.cat-ico { display:inline-flex; vertical-align:-0.15em; margin-right:4px; }
+.cat-ico svg { width:1.1em; height:1.1em; }
 .dev-cat { font-size:11px; font-weight:700; color:var(--c-text-3); text-transform:uppercase; letter-spacing:.08em; }
 .dev-name { font-size:1.2rem; font-family:var(--font-display); font-weight:700; margin:2px 0; }
 .dev-meta { font-size:.78rem; color:var(--c-text-3); }
@@ -763,6 +766,36 @@ dialog::backdrop {
   background:rgba(15,23,42,.45);
 }
 
+/* Search dialogs (maintenance team, healthsite): a design-system panel. */
+dialog.fmt-dialog {
+  width:calc(100vw - 32px);
+  max-width:560px;
+  padding:var(--space-6);
+  border:1px solid var(--border);
+  border-radius:var(--radius-panel);
+  background:var(--surface);
+  box-shadow:var(--shadow-float);
+}
+.fmt-dialog h3 { margin:0 0 var(--space-1); font-size:1.05rem; }
+.fmt-dialog .fmt-desc { margin:0; color:var(--c-text-3); font-size:0.85rem; }
+.fmt-dialog .fmt-section { margin-top:var(--space-6); }
+.fmt-dialog .fmt-section > .label,
+.fmt-dialog .fmt-section-title { display:block; margin:0 0 var(--space-2); color:var(--c-text-3); font-size:0.85rem; font-weight:500; }
+.fmt-dialog .fmt-inline { display:flex; gap:var(--space-2); align-items:center; flex-wrap:wrap; }
+.fmt-dialog .fmt-inline .input { flex:1 1 180px; margin:0; }
+.fmt-dialog .fmt-inline select.input { flex:0 0 auto; width:auto; min-width:96px; }
+.fmt-dialog .fmt-inline .btn { white-space:nowrap; }
+.fmt-dialog .fmt-results { margin-top:var(--space-4); display:flex; flex-direction:column; gap:var(--space-2); }
+.fmt-dialog .fmt-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3);
+  padding:var(--space-3) var(--space-4); border:1px solid var(--border); border-radius:var(--radius-card);
+  background:var(--c-bg-2); }
+.fmt-dialog .fmt-row-name { font-weight:600; }
+.fmt-dialog .fmt-row-meta { color:var(--c-text-3); font-size:0.8rem; margin-top:2px; }
+.fmt-dialog .fmt-msg { margin:0; color:var(--c-text-3); font-size:0.85rem; }
+.fmt-dialog .fmt-actions { display:flex; justify-content:flex-end; gap:var(--space-2);
+  margin-top:var(--space-6); padding-top:var(--space-4); border-top:1px solid var(--border); }
+@media (max-width:480px) { dialog.fmt-dialog { padding:var(--space-4); } }
+
 /* Loading spinner (used by healthsites search, etc.) */
 .spinner {
   width:16px; height:16px; flex-shrink:0;
@@ -938,6 +971,8 @@ dialog::backdrop {
 .dthumb svg { width:24px; height:24px; }
 .dthumb.lg { width:88px; height:88px; border-radius:var(--radius-card); }
 .dthumb.lg svg { width:44px; height:44px; }
+.dthumb { position:relative; overflow:hidden; }
+.dthumb > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#fff; }
 .dthumb.is-ok { background:var(--ok-tint); color:var(--ok); }
 .dthumb.is-warn { background:var(--warn-tint); color:var(--warn); }
 .dthumb.is-danger { background:var(--danger-tint); color:var(--danger); }
@@ -1163,6 +1198,14 @@ LUCIDE_ICONS = {
     "bed": '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>',
     "weight": '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/>',
     "flame": '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    "alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    "book-open": '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    "baby": '<path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>',
+    "lightbulb": '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    "map-pin": '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     "wrench": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     "phone": '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
     "calendar": '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
@@ -1207,12 +1250,34 @@ CATEGORY_ICONS = {
     "ventilator": "wind", "anaesthetic_machine": "wind", "oxygen_concentrator": "wind",
     "nebulizer": "wind", "oxygen_cylinder_flowmeter": "gauge", "suction_machine": "wind",
     "defibrillator": "zap", "electrosurgical_unit": "zap",
-    "infusion_pump": "droplet", "infant_incubator": "heart",
+    "infusion_pump": "droplet", "infant_incubator": "baby",
     "autoclave_sterilizer": "flame", "xray_machine": "scan", "ultrasound_machine": "scan",
     "endoscope": "scan", "ecg_machine": "activity", "pulse_oximeter": "activity",
     "electronic_diagnostic_equipment": "activity", "sphygmomanometer": "gauge",
-    "scale": "weight", "lamp": "sun", "operating_table": "bed", "stethoscope": "stethoscope",
+    "scale": "weight", "lamp": "lightbulb", "operating_table": "bed", "stethoscope": "stethoscope",
 }
+
+
+def category_icon(category):
+    """The device category's picture, inline and text-sized, for use next to
+    the category name. `category` is the category dict or its slug."""
+    slug = category.get("slug") if isinstance(category, dict) else category
+    return Span(lucide(CATEGORY_ICONS.get(slug or "", "devices")), cls="cat-ico", aria_hidden="true")
+
+
+def device_thumb(device: dict, size: str = ""):
+    """The device's photo in a rounded tile, or its category picture when it
+    has none. The picture sits under the photo, so a photo that fails to load
+    falls back to it."""
+    tile = device_icon(device.get("category") or {}, size=size)
+    if not device.get("photo_key"):
+        return tile
+    variant = (device.get("photo_key") if device.get("photo_public_variant") == "original"
+               else device.get("photo_processed_key") or device.get("photo_key"))
+    src = f"/d/{device['id']}/photo?v={quote(str(variant), safe='')}"
+    return Span(*tile.children, Img(src=src, alt="", loading="lazy", decoding="async",
+                                    onerror="this.remove()"),
+                cls=tile.attrs.get("class", "dthumb"), aria_hidden="true")
 
 
 def device_icon(category, tone: str = "", size: str = ""):
@@ -1769,7 +1834,7 @@ def qr_scanner_component(target_url="/devices/scan-result", lang: str = "en",
     _ = make_t(lang)
     return Div(
         Button(
-            _("qr.scan"),
+            lucide("scan"), " ", _("qr.scan"),
             id="btn-open-scanner",
             cls="btn btn-primary",
             onclick="openScanner()"

@@ -20,6 +20,9 @@ async def attach_ifixit(token: str, device_id: str, page: str, document_id: int)
     return await _post(f"/api/devices/{device_id}/documents/ifixit",
                        {"ifixit_page": page, "ifixit_document_id": document_id}, token)
 
+async def attach_library(token: str, device_id: str, document_id: str):
+    return await _post(f"/api/devices/{device_id}/documents/{document_id}", {}, token)
+
 async def detach(token: str, device_id: str, document_id: str):
     return await _delete(f"/api/devices/{device_id}/documents/{document_id}", token)
 

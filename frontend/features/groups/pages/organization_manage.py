@@ -7,7 +7,7 @@ import httpx
 
 import features.auth.helper as auth_helper
 import features.groups.api as groups_api
-from components import page_shell, page_head, _js_json
+from components import page_shell, page_head, _js_json, lucide
 from components import alert as alert_box
 from i18n import t as make_t
 from posthog_client import posthog_client
@@ -53,6 +53,44 @@ def _edit_actions(card_id, _):
                style="display:flex;gap:8px;")
 
 
+def _location_text(org: dict) -> str:
+    lat, lng = org.get("latitude"), org.get("longitude")
+    if lat is None or lng is None:
+        return ""
+    return f"{lat:.5f}, {lng:.5f}"
+
+
+def _location_field(org: dict, _):
+    """The organization's position, taken from the browser. A maintenance team
+    with a location can be found nearby when someone registers a device."""
+    lat, lng = org.get("latitude"), org.get("longitude")
+    js = """
+function orgUseLocation() {
+    var status = document.getElementById('org-loc-status');
+    if (!navigator.geolocation) { status.textContent = @@NO_GEO@@; return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+        var lat = p.coords.latitude.toFixed(6), lng = p.coords.longitude.toFixed(6);
+        document.getElementById('org-lat').value = lat;
+        document.getElementById('org-lng').value = lng;
+        status.textContent = lat + ', ' + lng;
+    }, function () { status.textContent = @@NO_GEO@@; }, { timeout: 15000 });
+}
+""".replace("@@NO_GEO@@", _js_json(_("maint_search.no_geo")))
+    return Div(
+        Label(_("groups.location_label"), cls="label"),
+        Input(type="hidden", id="org-lat", name="latitude", value="" if lat is None else lat),
+        Input(type="hidden", id="org-lng", name="longitude", value="" if lng is None else lng),
+        Div(Button(lucide("map-pin"), " ", _("groups.location_use_mine"), type="button",
+                   cls="btn btn-secondary btn-sm", onclick="orgUseLocation()"),
+            Span(_location_text(org) or _("groups.location_none"), id="org-loc-status",
+                 style="font-size:0.85rem;color:var(--c-text-3);"),
+            style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"),
+        P(_("groups.location_hint"), style="font-size:0.8rem;color:var(--c-text-3);margin:6px 0 0;"),
+        Script(js),
+        cls="form-group",
+    )
+
+
 def _basic_card(org: dict, _):
     card_id = "basic-info"
     org_type = org.get("type") or "hospital"
@@ -61,6 +99,7 @@ def _basic_card(org: dict, _):
         _info(_("groups.type"), _(f"groups.type_{org_type}"), _),
         _info(_("groups.country"), org.get("country", ""), _),
         _info(_("groups.region"), org.get("region", ""), _),
+        _info(_("groups.location_label"), _location_text(org), _),
         cls="info-list", style="padding:0;", id=f"{card_id}-display",
     )
     edit = Form(
@@ -74,6 +113,7 @@ def _basic_card(org: dict, _):
             _field(_("groups.region"), Input(id="org-region", name="region", cls="input",
                                              value=org.get("region", "") or ""), "org-region"),
             cls="form-row"),
+        _location_field(org, _),
         _edit_actions(card_id, _),
         method="post", action=f"/groups/{org['id']}/edit",
         id=f"{card_id}-edit", style="display:none;",
@@ -198,7 +238,7 @@ def _invite_member_dialog(_, org_id):
                 Div(
                     Label(_("groups.member_role"), for_="invite-role", cls="label"),
                     Select(
-                        Option(_("signup.role_admin"), value="admin"),
+                        Option(_("role.admin"), value="admin"),
                         Option(_("signup.role_technician"), value="technician", selected=True),
                         Option(_("signup.role_clinical"), value="clinical_staff"),
                         Option(_("role.engineering_staff"), value="engineering_staff"),
@@ -239,7 +279,7 @@ ROLE_VALUES = ("admin", "technician", "clinical_staff", "engineering_staff")
 
 def _role_label(_, role: str) -> str:
     return {
-        "admin": _("signup.role_admin"),
+        "admin": _("role.admin"),
         "technician": _("signup.role_technician"),
         "clinical_staff": _("signup.role_clinical"),
         "engineering_staff": _("role.engineering_staff"),
@@ -398,11 +438,18 @@ async def get_organization(req, org_id: str):
 @rt("/groups/{org_id}/edit")
 async def post(req, org_id: str, name: Optional[str] = None, type: Optional[str] = None,
                country: Optional[str] = None, region: Optional[str] = None,
-               address: Optional[str] = None, contact_email: Optional[str] = None):
+               address: Optional[str] = None, contact_email: Optional[str] = None,
+               latitude: Optional[str] = None, longitude: Optional[str] = None):
     token, redirect = auth_helper.require_auth(req)
     if redirect:
         return redirect
     data = {}
+    try:
+        if (latitude or "").strip() and (longitude or "").strip():
+            data["latitude"] = float(latitude)
+            data["longitude"] = float(longitude)
+    except ValueError:
+        pass
     if name is not None:
         data["name"] = name.strip()
     if type in ORG_TYPES:

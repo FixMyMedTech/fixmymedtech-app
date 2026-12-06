@@ -9,6 +9,7 @@
 
 import asyncio
 import math
+import uuid
 import os
 import time
 import unicodedata
@@ -22,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
 
 from config.db_config import get_db
-from models.models import Device, Organization, OrgUser, Profile
+from models.models import Device, Organization, OrgInvitation, OrgUser, Profile
 from utils.invitations import (
     InvitationError, deliver_org_invitation, invitation_email_job, stage_org_invitation,
 )
@@ -32,6 +33,18 @@ router = APIRouter()
 
 HEALTHSITES_API_URL = "https://healthsites.io/api/v3/facilities/"
 DEFAULT_IMPORT_RADIUS_KM = 2.0
+MAX_IMPORT_RADIUS_KM = 50.0
+# Nearby search widens through these rings (km) up to the chosen distance and
+# stops at the first one that holds enough facilities. healthsites.io returns
+# 100 facilities a page in no particular order, so one page of a wide box is
+# not the nearest ones; a small, fully read ring is.
+NEARBY_RINGS_KM = (1, 2, 5, 10, 25, 50)
+HEALTHSITES_PAGE_SIZE = 100
+MAX_PAGES_PER_RING = 3
+# The whole nearby search must answer well inside the 30 s the public proxy
+# waits for a page: past this budget it stops widening and returns the last
+# ring it finished.
+NEARBY_TIME_BUDGET_S = 18
 MAX_IMPORT_RESULTS = 40
 IMPORT_TYPES = ("hospital", "clinic", "health_centre", "lab", "engineering")
 FACILITY_TYPES = ("hospital", "clinic", "health_centre", "lab")
@@ -256,7 +269,7 @@ class SearchBody(BaseModel):
     name: Optional[str] = None
     lat: Optional[float] = None
     lng: Optional[float] = None
-    radius_km: float = Field(default=DEFAULT_IMPORT_RADIUS_KM, gt=0, le=2.0)
+    radius_km: float = Field(default=DEFAULT_IMPORT_RADIUS_KM, gt=0, le=MAX_IMPORT_RADIUS_KM)
 
 
 class FacilityCandidate(BaseModel):
@@ -350,6 +363,20 @@ async def _same_name_site(db: AsyncSession, name: str, country: str):
     if country:
         stmt = stmt.where(func.lower(Organization.country) == country.lower())
     return (await db.execute(stmt.limit(1))).scalar_one_or_none()
+
+
+async def orgs_with_admin(db: AsyncSession, org_ids) -> set:
+    """Of `org_ids`, those that have an administrator on the platform, or a
+    pending invitation for one. The others cannot approve join requests."""
+    ids = {uuid.UUID(str(i)) for i in org_ids if i}
+    if not ids:
+        return set()
+    admins = await db.execute(select(OrgUser.organization_id).where(
+        OrgUser.organization_id.in_(ids), OrgUser.role == "admin"))
+    invited = await db.execute(select(OrgInvitation.organization_id).where(
+        OrgInvitation.organization_id.in_(ids), OrgInvitation.role == "admin",
+        OrgInvitation.status == "pending"))
+    return {str(i) for i in admins.scalars().all()} | {str(i) for i in invited.scalars().all()}
 
 
 async def _stage_admin_invite(db: AsyncSession, org: Organization, admin_email: str, profile: Profile):
@@ -551,10 +578,7 @@ async def search_healthsites(
     registered = await _search_registered_by_name(db, name) if len(name) >= MIN_NAME_QUERY else []
     if has_point:
         nearby = await _search_healthsites_nearby(db, body.lat, body.lng, body.radius_km,
-                                                  required=not registered)
-        if name:
-            needle = _fold(name)
-            nearby = [f for f in nearby if needle in _fold(f.get("name", ""))]
+                                                  required=not registered, name=name)
     else:
         nearby = await _search_osm_by_name(name)
         if nearby:
@@ -567,6 +591,13 @@ async def search_healthsites(
         # Registered facilities with a known position: nearest first.
         registered.sort(key=lambda f: f.get("distance_km", float("inf")))
 
+    # Registered facilities: does one have an administrator to approve a join?
+    with_admin = await orgs_with_admin(
+        db, [f.get("existing_org_id") for f in registered + nearby])
+    for f in registered + nearby:
+        if f.get("existing_org_id"):
+            f["has_admin"] = f["existing_org_id"] in with_admin
+
     seen_orgs = {f["existing_org_id"] for f in registered}
     combined = registered + [
         f for f in nearby if not f.get("existing_org_id") or f["existing_org_id"] not in seen_orgs
@@ -575,8 +606,15 @@ async def search_healthsites(
 
 
 async def _search_healthsites_nearby(db: AsyncSession, clat: float, clng: float,
-                                     radius_km: float, *, required: bool) -> list[dict]:
+                                     radius_km: float, *, required: bool,
+                                     name: str = "") -> list[dict]:
     """healthsites.io facilities around a point, nearest first.
+
+    Searches growing rings (NEARBY_RINGS_KM) up to `radius_km`, reading every
+    page of each ring, and stops at the first ring holding MAX_IMPORT_RESULTS
+    facilities (matching `name`, if given): those are then the nearest ones.
+    In a city that is the 1 km ring; in the countryside it widens to the
+    chosen distance.
 
     When `required` is False (there are already name matches to show), a
     missing API key or a failing healthsites.io returns [] instead of an error.
@@ -587,55 +625,71 @@ async def _search_healthsites_nearby(db: AsyncSession, clat: float, clng: float,
             return []
         raise HTTPException(status_code=503, detail="No healthsites.io API key configured on the server")
 
-    params = {
-        "api-key": api_key,
-        "page": "1",
-        "extent": _bbox(clat, clng, radius_km),
-        "tag-format": "osm",
-        "output": "json",
-    }
+    needle = _fold(name) if name else ""
+    rings = [r for r in NEARBY_RINGS_KM if r < radius_km] + [radius_km]
 
+    def distance(f):
+        return _haversine_km(clat, clng, f["lat"] or clat, f["lng"] or clng)
+
+    results = []
+    started = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
-            resp = await client.get(HEALTHSITES_API_URL, params=params)
-            resp.raise_for_status()
-            data = resp.json()
+        async with httpx.AsyncClient(timeout=10) as client:
+            for i, ring in enumerate(rings):
+                if i and time.monotonic() - started > NEARBY_TIME_BUDGET_S:
+                    break
+                raw = []
+                for page in range(1, MAX_PAGES_PER_RING + 1):
+                    resp = await client.get(HEALTHSITES_API_URL, params={
+                        "api-key": api_key,
+                        "page": str(page),
+                        "extent": _bbox(clat, clng, ring),
+                        "tag-format": "osm",
+                        "output": "json",
+                    })
+                    resp.raise_for_status()
+                    data = resp.json()
+                    items = data if isinstance(data, list) else (
+                        data.get("results") or data.get("features") or data.get("facilities") or []
+                    )
+                    raw.extend(items)
+                    if len(items) < HEALTHSITES_PAGE_SIZE:
+                        break
+                complete = len(raw) < HEALTHSITES_PAGE_SIZE * MAX_PAGES_PER_RING
+
+                # extract candidates from ALL raw items (API returns pharmacies
+                # first; truncating here would hide hospitals), dedupe by
+                # (osm_id, osm_type), keep those inside the ring's circle
+                results, seen = [], set()
+                for item in raw:
+                    fac = _extract(item)
+                    if not fac:
+                        continue
+                    key = (fac["osm_id"], fac["osm_type"])
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    if distance(fac) > ring:
+                        continue
+                    if needle and needle not in _fold(fac.get("name", "")):
+                        continue
+                    results.append(fac)
+                # Enough nearby, or the ring is too dense to read whole (a wider
+                # one would be even less complete): stop here.
+                if len(results) >= MAX_IMPORT_RESULTS or not complete:
+                    break
     except Exception as e:
         if not required:
             return []
         raise HTTPException(status_code=502, detail=f"healthsites.io request failed: {e}")
 
-    raw = data if isinstance(data, list) else (
-        data.get("results") or data.get("features") or data.get("facilities") or []
-    )
-
-    # extract candidates from ALL raw items (API returns pharmacies first;
-    # truncating here would hide hospitals), dedupe by (osm_id, osm_type)
-    results = []
-    seen = set()
-    for item in raw:
-        fac = _extract(item)
-        if not fac:
-            continue
-        key = (fac["osm_id"], fac["osm_type"])
-        if key in seen:
-            continue
-        seen.add(key)
-        results.append(fac)
-
     if results:
         await _mark_imported(db, results)
 
-    # keep only facilities within the requested radius, nearest first
-    results = [
-        f for f in results
-        if _haversine_km(clat, clng, f["lat"] or clat, f["lng"] or clng) <= radius_km
-    ]
-    results.sort(key=lambda f: _haversine_km(clat, clng, f["lat"] or clat, f["lng"] or clng))
+    # nearest first
+    results.sort(key=distance)
     for f in results:
-        f["distance_km"] = round(
-            _haversine_km(clat, clng, f["lat"] or clat, f["lng"] or clng), 2
-        )
+        f["distance_km"] = round(distance(f), 2)
 
     # fill missing country/region/address from reverse-geocoding the search center
     if results and any(not f.get("country") or not f.get("region") or not f.get("address")

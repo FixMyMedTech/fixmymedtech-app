@@ -16,19 +16,23 @@ def configure_posthog_logs(project_token: str, host: str) -> None:
     if _configured or not project_token or not host:
         return
 
-    from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
-    from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
-    from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+    try:
+        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+        from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 
-    logger_provider = LoggerProvider()
-    logger_provider.add_log_record_processor(
-        BatchLogRecordProcessor(
-            OTLPLogExporter(
-                endpoint=f"{host.rstrip('/')}/i/v1/logs",
-                headers={"Authorization": f"Bearer {project_token}"},
+        logger_provider = LoggerProvider()
+        logger_provider.add_log_record_processor(
+            BatchLogRecordProcessor(
+                OTLPLogExporter(
+                    endpoint=f"{host.rstrip('/')}/i/v1/logs",
+                    headers={"Authorization": f"Bearer {project_token}"},
+                )
             )
         )
-    )
-    posthog_log.addHandler(LoggingHandler(logger_provider=logger_provider))
-    register(logger_provider.shutdown)
+        posthog_log.addHandler(LoggingHandler(logger_provider=logger_provider))
+        register(logger_provider.shutdown)
+    except Exception:
+        logging.getLogger(__name__).exception("PostHog log export setup failed")
+        return
     _configured = True

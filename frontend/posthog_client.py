@@ -45,7 +45,11 @@ posthog_client = _initialize_posthog()
 
 if posthog_client is not None:
     register(posthog_client.shutdown)
-    configure_posthog_logs(
-        project_token=os.environ["POSTHOG_PROJECT_TOKEN"],
-        host=os.environ["POSTHOG_HOST"],
-    )
+    try:
+        configure_posthog_logs(
+            project_token=os.environ["POSTHOG_PROJECT_TOKEN"],
+            host=os.environ["POSTHOG_HOST"],
+        )
+    except Exception as exc:  # analytics must never stop the app from starting
+        import logging
+        logging.getLogger(__name__).warning("PostHog log export disabled: %s", exc)

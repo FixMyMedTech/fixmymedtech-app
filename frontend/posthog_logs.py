@@ -16,9 +16,15 @@ def configure_posthog_logs(project_token: str, host: str) -> None:
     if _configured or not project_token or not host:
         return
 
-    from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
-    from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
-    from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+    # Analytics must never stop the app from starting: if the OpenTelemetry
+    # API has moved (it did in 1.46, see requirements.txt), skip log export.
+    try:
+        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+        from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+    except ImportError as exc:
+        logging.getLogger(__name__).warning("PostHog log export disabled: %s", exc)
+        return
 
     logger_provider = LoggerProvider()
     logger_provider.add_log_record_processor(

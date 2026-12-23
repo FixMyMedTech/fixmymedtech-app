@@ -387,6 +387,13 @@ async def get(req, device_id: str):
         ),
         # Ownership: full-width row above the two-column info cards
         ownership,
+        Div(
+            Div(H3(_("parts.device_card_title"), style="margin-bottom:4px;"),
+                P(_("parts.device_card_help"), style="color:var(--c-text-3);font-size:.85rem;")),
+            A(_("parts.device_card_btn"), href=f"/device/{device_id}/parts", cls="btn btn-primary btn-sm",
+              style="flex-shrink:0;"),
+            cls="card", style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;",
+        ),
         # Device info
         Div(
             Div(

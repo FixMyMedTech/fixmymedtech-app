@@ -10,7 +10,7 @@ from sqlalchemy import (
     Column, String, Text, Integer, BigInteger, Numeric, Float, Date, DateTime, Boolean,
     ForeignKey, CheckConstraint, UniqueConstraint, MetaData, event
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import DeclarativeBase, relationship
 from sqlalchemy.sql import func
 import uuid
@@ -254,6 +254,7 @@ class Device(Base):
     organization_maintenance_id = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id"), nullable=False)
     healthsite_id               = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.organizations.id"), nullable=True)
     category_id                 = Column(Text, ForeignKey(f"{SCHEMA}.device_categories.slug"))
+    device_type_slug            = Column(Text, ForeignKey(f"{SCHEMA}.device_types.slug", ondelete="SET NULL"))
     name                        = Column(Text, nullable=False)
     manufacturer                = Column(Text)
     model                       = Column(Text)
@@ -523,3 +524,109 @@ class Feedback(Base):
 
     def __repr__(self):
         return f"<Feedback {self.type}: {self.summary[:40]!r} [{self.discord_status}]>"
+
+
+# ══════════════════════════════════════════════════════════════
+# PARTS: generic and specific bills of materials (migration 029)
+# ══════════════════════════════════════════════════════════════
+# part_classes and device_types (+ their parts and flows) are reference data
+# synced from backend/data/generic_bom.json on startup (utils/bom_library.py).
+
+PART_CONDITIONS = ("unknown", "working", "faulty", "tested_ok", "removed")
+FLOW_KINDS = ("energy", "signal", "material")
+
+
+class PartClass(Base):
+    __tablename__ = "part_classes"
+    __table_args__ = {"schema": SCHEMA}
+
+    slug          = Column(Text, primary_key=True)
+    name          = Column(Text, nullable=False)
+    part_group    = Column(Text, nullable=False)
+    specs         = Column(JSONB, nullable=False, default=list)
+    salvage_value = Column(Text, nullable=False, default="medium")
+    safety        = Column(Text)
+
+    def __repr__(self):
+        return f"<PartClass {self.slug}>"
+
+
+class DeviceType(Base):
+    __tablename__ = "device_types"
+    __table_args__ = {"schema": SCHEMA}
+
+    slug            = Column(Text, primary_key=True)
+    name            = Column(Text, nullable=False)
+    ifixit_category = Column(Text)
+    emdn_code       = Column(Text)
+    gmdn_code       = Column(Text)
+    category_slug   = Column(Text, ForeignKey(f"{SCHEMA}.device_categories.slug", ondelete="SET NULL"))
+
+    def __repr__(self):
+        return f"<DeviceType {self.slug}>"
+
+
+class DeviceTypePart(Base):
+    """One line of a device type's generic bill of materials."""
+    __tablename__ = "device_type_parts"
+    __table_args__ = {"schema": SCHEMA}
+
+    id               = Column(Integer, primary_key=True, autoincrement=True)
+    device_type_slug = Column(Text, ForeignKey(f"{SCHEMA}.device_types.slug", ondelete="CASCADE"), nullable=False)
+    part_class_slug  = Column(Text, ForeignKey(f"{SCHEMA}.part_classes.slug"), nullable=False)
+    qty_hint         = Column(Text)
+    subsystem        = Column(Text, nullable=False)
+    role             = Column(Text)
+    sort             = Column(Integer, nullable=False, default=0)
+
+
+class DeviceTypeFlow(Base):
+    """One edge of a device type's flow diagram (energy, signal or material)."""
+    __tablename__ = "device_type_flows"
+    __table_args__ = (
+        CheckConstraint("kind IN ('energy', 'signal', 'material')", name="device_type_flows_kind_check"),
+        {"schema": SCHEMA},
+    )
+
+    id               = Column(Integer, primary_key=True, autoincrement=True)
+    device_type_slug = Column(Text, ForeignKey(f"{SCHEMA}.device_types.slug", ondelete="CASCADE"), nullable=False)
+    from_node        = Column(Text, nullable=False)
+    to_node          = Column(Text, nullable=False)
+    kind             = Column(Text, nullable=False)
+    label            = Column(Text)
+    sort             = Column(Integer, nullable=False, default=0)
+
+
+class DevicePart(Base):
+    """One line of a registered device's specific bill of materials."""
+    __tablename__ = "device_parts"
+    __table_args__ = (
+        CheckConstraint(
+            "condition IN ('unknown', 'working', 'faulty', 'tested_ok', 'removed')",
+            name="device_parts_condition_check",
+        ),
+        CheckConstraint("quantity > 0", name="device_parts_quantity_check"),
+        {"schema": SCHEMA},
+    )
+
+    id              = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    device_id       = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.devices.id", ondelete="CASCADE"), nullable=False)
+    part_class_slug = Column(Text, ForeignKey(f"{SCHEMA}.part_classes.slug", ondelete="SET NULL"))
+    subsystem       = Column(Text)
+    name            = Column(Text, nullable=False)
+    manufacturer    = Column(Text)
+    mpn             = Column(Text)
+    oem_part_number = Column(Text)
+    specs           = Column(Text)
+    quantity        = Column(Integer, nullable=False, default=1)
+    condition       = Column(Text, nullable=False, default="unknown")
+    harvestable     = Column(Boolean, nullable=False, default=False)
+    notes           = Column(Text)
+    # Plain FK column, no relationship: keeps Profile (and its User) out of
+    # anything that serializes a DevicePart row.
+    added_by        = Column(UUID(as_uuid=True), ForeignKey(f"{SCHEMA}.profiles.id", ondelete="SET NULL"))
+    created_at      = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at      = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    def __repr__(self):
+        return f"<DevicePart {self.name} {self.mpn or ''}>"

@@ -27,6 +27,7 @@ from features.network import pages as network_pages
 from features.feedback import pages as feedback_pages
 from features.documents import pages as documents_pages
 from features.tasks import pages as tasks_pages
+from features.parts import pages as parts_pages
 from features.groups.pages import groups_page, organization_detail, organization_manage
 from features.faults.pages import fault_list, report_page, fault_detail, public_fault
 from features.maintenance.pages import public_log, maintenance_log, maintenance_log_detail
@@ -206,6 +207,7 @@ maintenance_log_detail.rt.to_app(app)
 guides.rt.to_app(app)
 feedback_pages.rt.to_app(app)
 documents_pages.rt.to_app(app)
+parts_pages.rt.to_app(app)
 
 posthog_log.info(
     "application_started",

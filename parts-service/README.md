@@ -16,7 +16,7 @@ docker compose up --build -d
 ```
 
 Without Docker: `pip install -r requirements.txt && uvicorn app.main:app --port 8891`.
-Create a workspace (the key is shown once): `python -m app.cli create-workspace "My workshop"`,
+Create a workspace (the key is shown once): `python -m app.cli "My workshop"`,
 or set `SIGNUP=open` and use the sign-up box on the first page.
 
 With the whole Fix My MedTech local stack (`docker-compose.local.yml`), the service is

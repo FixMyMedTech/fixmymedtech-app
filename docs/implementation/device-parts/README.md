@@ -11,7 +11,7 @@ image models). The platform only calls it: `frontend/features/parts/`, with
 
 | Level | What it is | How it gets there |
 | --- | --- | --- |
-| Part class | Generic part: stepper motor, SMPS, pump head… (163) | Reference data |
+| Part class | Generic part: stepper motor, SMPS, pump head… (163), grouped in 15 families by function | Reference data |
 | Device type | Generic BOM + flow diagram per kind of device (37) | Synthesis of WHO specifications and general knowledge, partly checked against manuals |
 | Model | What is confirmed in this brand and model | Engineers' teardowns, manuals, image models (suggestions only) |
 
@@ -40,6 +40,7 @@ dashed) and **material** (green). Diagnosis follows the flows upstream from the 
 - `flow-diagrams-research.md`: terminology, EWH/Malkin troubleshooting, data model, rendering
 - `generic-bom-by-device-type.md`: iFixit medical categories, generic BOMs, part library, safety
 - `validation.md`: the generic lists against real service manuals
+- `manual-gaps.md`: what the 8 manuals themselves leave out (component makers, full specs, board parts)
 - `specific-bom-research.md`: building specific BOMs, standards (ORDS, EMDN/GMDN, schema.org), parts sharing, regulation
 
 The generic BOMs still need checking against manuals, one type at a time.

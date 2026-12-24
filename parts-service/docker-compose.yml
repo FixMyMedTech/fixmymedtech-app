@@ -1,0 +1,11 @@
+# The service on its own:  docker compose up --build -d   → http://localhost:8891
+services:
+  parts:
+    build: .
+    ports: ["${PARTS_PORT:-8891}:8891"]
+    env_file: [{path: .env, required: false}]
+    environment:
+      STORAGE_DIR: /storage
+    volumes: [parts_storage:/storage]
+volumes:
+  parts_storage:

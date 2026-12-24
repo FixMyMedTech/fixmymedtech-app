@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-fasthtml
+sqlalchemy>=2
+psycopg2-binary
+python-multipart
+httpx
+pillow
+cryptography
+python-dotenv
+anthropic>=0.75

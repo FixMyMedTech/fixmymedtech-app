@@ -51,6 +51,7 @@ jobs:
             MINIO_ROOT_PASSWORD=${{ secrets.DEV_MINIO_ROOT_PASSWORD }}
             AUTO_PROCESS_PHOTO=on
             GEMINI_API_KEY=${{ secrets.DEV_GEMINI_API_KEY }}
+            IFIXIT_API_KEY=${{ secrets.DEV_IFIXIT_API_KEY }}
             GEMINI_PHOTO_MODEL=gemini-2.5-flash-image
             PHOTO_MAX_DIMENSION=1600
             PHOTO_JPEG_QUALITY=85

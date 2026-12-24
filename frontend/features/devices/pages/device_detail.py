@@ -10,6 +10,7 @@ load_dotenv()
 import features.auth.helper as auth_helper
 import features.auth.api as auth_api
 import features.devices.api as devices_api
+import features.parts.api as parts_api
 
 from components import page_shell, status_badge, fmt_date, map_component, enum_label
 from features.devices.static.guides import category_label
@@ -387,6 +388,13 @@ async def get(req, device_id: str):
         ),
         # Ownership: full-width row above the two-column info cards
         ownership,
+        Div(
+            Div(H3(_("parts.title"), style="margin-bottom:4px;"),
+                P(_("parts.intro"), style="color:var(--c-text-3);font-size:.85rem;")),
+            A(_("parts.open"), href=f"/device/{device_id}/teardown", cls="btn btn-primary btn-sm",
+              style="flex-shrink:0;"),
+            cls="card", style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;",
+        ) if parts_api.enabled() else "",
         # Device info
         Div(
             Div(

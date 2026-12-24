@@ -53,6 +53,17 @@ A session `url` is a capability link: whoever has it can work on that session fo
 
 Engineers outrank manuals. Each workspace counts once, with its latest answer.
 
+## Part categories
+
+Three levels, one question each:
+
+1. **Family** (15): what does it do? Power, fluidics, boards, sensors…
+2. **Part class** (163): what kind of thing is it? Stepper motor, SMPS, check valve…
+3. **Specific part**: which exact one? Maker, part number, specs, quantity.
+
+A class belongs to one family (`family` in `data/generic_bom.json`). "Can it be made
+locally, and how" is a property of a part, not a category.
+
 ## Plug in your own models
 
 Two optional stages, each either built in or a URL of yours (`examples/model_server.py`):

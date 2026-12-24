@@ -11,7 +11,8 @@
     "integrated EMI filter y/n"
    ],
    "salvage_value": "medium",
-   "safety": "Check earth continuity before reuse; replace fuses only with same rating/type."
+   "safety": "Check earth continuity before reuse; replace fuses only with same rating/type.",
+   "family": "power"
   },
   {
    "slug": "power_cord",
@@ -24,7 +25,8 @@
     "hospital-grade y/n"
    ],
    "salvage_value": "low",
-   "safety": "Discard if insulation cracked; verify protective earth."
+   "safety": "Discard if insulation cracked; verify protective earth.",
+   "family": "power"
   },
   {
    "slug": "fuse",
@@ -37,7 +39,8 @@
     "voltage rating"
    ],
    "salvage_value": "low",
-   "safety": "Never bypass or up-rate; a blown fuse signals a downstream fault."
+   "safety": "Never bypass or up-rate; a blown fuse signals a downstream fault.",
+   "family": "power"
   },
   {
    "slug": "mains_switch",
@@ -49,7 +52,8 @@
     "illuminated y/n"
    ],
    "salvage_value": "low",
-   "safety": "Double-pole switches are required on Class I medical devices."
+   "safety": "Double-pole switches are required on Class I medical devices.",
+   "family": "electromechanical"
   },
   {
    "slug": "emi_filter",
@@ -61,7 +65,8 @@
     "topology"
    ],
    "salvage_value": "medium",
-   "safety": "Y-capacitors raise leakage current; use medical-grade (low-leakage) filters in patient devices."
+   "safety": "Y-capacitors raise leakage current; use medical-grade (low-leakage) filters in patient devices.",
+   "family": "power"
   },
   {
    "slug": "smps_ac_dc",
@@ -75,7 +80,8 @@
     "form factor/footprint"
    ],
    "salvage_value": "high",
-   "safety": "Primary bulk capacitor holds ~400 V DC after unplugging: wait/discharge before touching. Only medical-rated (2xMOPP) units for patient-connected devices."
+   "safety": "Primary bulk capacitor holds ~400 V DC after unplugging: wait/discharge before touching. Only medical-rated (2xMOPP) units for patient-connected devices.",
+   "family": "power"
   },
   {
    "slug": "linear_transformer",
@@ -88,7 +94,8 @@
     "frame/core type"
    ],
    "salvage_value": "medium",
-   "safety": "Confirm primary tap matches 220–240 V local mains; heavy—secure mounting."
+   "safety": "Confirm primary tap matches 220–240 V local mains; heavy—secure mounting.",
+   "family": "power"
   },
   {
    "slug": "isolation_transformer",
@@ -100,7 +107,8 @@
     "leakage current"
    ],
    "salvage_value": "medium",
-   "safety": "Medical isolation transformers limit leakage; test insulation before reuse."
+   "safety": "Medical isolation transformers limit leakage; test insulation before reuse.",
+   "family": "power"
   },
   {
    "slug": "dc_dc_converter",
@@ -114,7 +122,8 @@
     "isolation kV"
    ],
    "salvage_value": "medium",
-   "safety": "Isolated converters in patient front-ends define the patient isolation barrier—replace like for like."
+   "safety": "Isolated converters in patient front-ends define the patient isolation barrier—replace like for like.",
+   "family": "power"
   },
   {
    "slug": "battery_charger_board",
@@ -126,7 +135,8 @@
     "input V"
    ],
    "salvage_value": "low",
-   "safety": "Mismatched chargers overcharge cells (fire, venting)."
+   "safety": "Mismatched chargers overcharge cells (fire, venting).",
+   "family": "battery"
   },
   {
    "slug": "battery_sla",
@@ -140,7 +150,8 @@
     "manufacture date"
    ],
    "salvage_value": "medium",
-   "safety": "Contains sulfuric acid and lead; test capacity before reuse; recycle properly."
+   "safety": "Contains sulfuric acid and lead; test capacity before reuse; recycle properly.",
+   "family": "battery"
   },
   {
    "slug": "battery_liion",
@@ -155,7 +166,8 @@
     "connector"
    ],
    "salvage_value": "medium",
-   "safety": "Fire risk: never puncture, crush or short; discard swollen packs; transport rules (UN38.3) apply."
+   "safety": "Fire risk: never puncture, crush or short; discard swollen packs; transport rules (UN38.3) apply.",
+   "family": "battery"
   },
   {
    "slug": "battery_nimh",
@@ -168,7 +180,8 @@
     "connector"
    ],
    "salvage_value": "low",
-   "safety": "NiCd contains cadmium (toxic); recycle."
+   "safety": "NiCd contains cadmium (toxic); recycle.",
+   "family": "battery"
   },
   {
    "slug": "coin_cell_rtc",
@@ -179,7 +192,8 @@
     "soldered or socketed"
    ],
    "salvage_value": "low",
-   "safety": "Removing it may erase configuration/calibration in some devices—record settings first."
+   "safety": "Removing it may erase configuration/calibration in some devices—record settings first.",
+   "family": "battery"
   },
   {
    "slug": "voltage_stabilizer_avr",
@@ -192,7 +206,8 @@
     "topology (relay/servo)"
    ],
    "salvage_value": "medium",
-   "safety": "Internal autotransformer carries mains; servo types have moving parts."
+   "safety": "Internal autotransformer carries mains; servo types have moving parts.",
+   "family": "power"
   },
   {
    "slug": "ups_inverter_board",
@@ -204,7 +219,8 @@
     "waveform (sine/modified)"
    ],
    "salvage_value": "medium",
-   "safety": "Can output mains voltage from batteries even when unplugged."
+   "safety": "Can output mains voltage from batteries even when unplugged.",
+   "family": "power"
   },
   {
    "slug": "relay_contactor",
@@ -217,7 +233,8 @@
     "footprint"
    ],
    "salvage_value": "high",
-   "safety": "Mains-rated contacts; verify coil voltage before installing."
+   "safety": "Mains-rated contacts; verify coil voltage before installing.",
+   "family": "electromechanical"
   },
   {
    "slug": "solid_state_relay",
@@ -231,7 +248,8 @@
     "heatsink required"
    ],
    "salvage_value": "high",
-   "safety": "SSRs fail short (heater stuck on)—always pair with an independent thermal cutout."
+   "safety": "SSRs fail short (heater stuck on)—always pair with an independent thermal cutout.",
+   "family": "electromechanical"
   },
   {
    "slug": "motor_capacitor",
@@ -243,7 +261,8 @@
     "type (run/start)"
    ],
    "salvage_value": "medium",
-   "safety": "Can hold charge—discharge before handling."
+   "safety": "Can hold charge—discharge before handling.",
+   "family": "power"
   },
   {
    "slug": "hv_generator",
@@ -257,7 +276,8 @@
     "oil-filled y/n"
    ],
    "salvage_value": "low",
-   "safety": "LETHAL voltages; oil may contain PCBs in old units; only trained personnel."
+   "safety": "LETHAL voltages; oil may contain PCBs in old units; only trained personnel.",
+   "family": "radiation"
   },
   {
    "slug": "hv_capacitor",
@@ -269,7 +289,8 @@
     "energy J"
    ],
    "salvage_value": "medium",
-   "safety": "LETHAL stored energy (defibrillators 2–5 kV); discharge with proper resistor and verify with meter; never short-circuit."
+   "safety": "LETHAL stored energy (defibrillators 2–5 kV); discharge with proper resistor and verify with meter; never short-circuit.",
+   "family": "power"
   },
   {
    "slug": "main_controller_board",
@@ -283,7 +304,8 @@
     "connectors"
    ],
    "salvage_value": "medium",
-   "safety": "Holds device configuration/calibration; usually model-specific. May store patient data—wipe."
+   "safety": "Holds device configuration/calibration; usually model-specific. May store patient data—wipe.",
+   "family": "boards"
   },
   {
    "slug": "sbc_cpu_module",
@@ -297,7 +319,8 @@
     "interfaces (LVDS, USB, Ethernet)"
    ],
    "salvage_value": "high",
-   "safety": "May contain patient data (wipe before reuse); licensed software."
+   "safety": "May contain patient data (wipe before reuse); licensed software.",
+   "family": "boards"
   },
   {
    "slug": "analog_frontend_board",
@@ -310,7 +333,8 @@
     "sensor type"
    ],
    "salvage_value": "low",
-   "safety": "Defines patient isolation; replacements must keep isolation and leakage limits."
+   "safety": "Defines patient isolation; replacements must keep isolation and leakage limits.",
+   "family": "boards"
   },
   {
    "slug": "motor_driver_board",
@@ -324,7 +348,8 @@
     "control interface (step/dir, PWM)"
    ],
    "salvage_value": "medium",
-   "safety": "Heatsinks can be hot; never disconnect motors while powered."
+   "safety": "Heatsinks can be hot; never disconnect motors while powered.",
+   "family": "boards"
   },
   {
    "slug": "heater_driver_board",
@@ -336,7 +361,8 @@
     "control signal"
    ],
    "salvage_value": "medium",
-   "safety": "Mains-live components on board."
+   "safety": "Mains-live components on board.",
+   "family": "boards"
   },
   {
    "slug": "rf_generator_board",
@@ -348,7 +374,8 @@
     "modes (cut/coag)"
    ],
    "salvage_value": "low",
-   "safety": "RF burns; high voltage; isolated output must be preserved."
+   "safety": "RF burns; high voltage; isolated output must be preserved.",
+   "family": "boards"
   },
   {
    "slug": "ultrasound_beamformer",
@@ -360,7 +387,8 @@
     "probe connector"
    ],
    "salvage_value": "low",
-   "safety": "TX pulse voltages ~±100 V."
+   "safety": "TX pulse voltages ~±100 V.",
+   "family": "boards"
   },
   {
    "slug": "temperature_controller_pid",
@@ -373,7 +401,8 @@
     "supply V"
    ],
    "salvage_value": "high",
-   "safety": "Standalone controllers are very reusable; keep an independent over-temperature cutout."
+   "safety": "Standalone controllers are very reusable; keep an independent over-temperature cutout.",
+   "family": "boards"
   },
   {
    "slug": "timer_module",
@@ -385,7 +414,8 @@
     "output contact"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "boards"
   },
   {
    "slug": "comm_module",
@@ -397,7 +427,8 @@
     "connector"
    ],
    "salvage_value": "low",
-   "safety": "Wi-Fi/BT modules may hold credentials."
+   "safety": "Wi-Fi/BT modules may hold credentials.",
+   "family": "boards"
   },
   {
    "slug": "data_storage",
@@ -409,7 +440,8 @@
     "interface"
    ],
    "salvage_value": "medium",
-   "safety": "Contains patient data—wipe or destroy (GDPR / local data laws)."
+   "safety": "Contains patient data—wipe or destroy (GDPR / local data laws).",
+   "family": "boards"
   },
   {
    "slug": "thermal_printer",
@@ -422,7 +454,8 @@
     "head resolution dpi"
    ],
    "salvage_value": "high",
-   "safety": "Head gets hot; cutter blades."
+   "safety": "Head gets hot; cutter blades.",
+   "family": "boards"
   },
   {
    "slug": "cooling_fan",
@@ -437,7 +470,8 @@
     "connector/pins (2/3/4)"
    ],
    "salvage_value": "high",
-   "safety": "Dust can carry biological contamination—clean/disinfect."
+   "safety": "Dust can carry biological contamination—clean/disinfect.",
+   "family": "thermal"
   },
   {
    "slug": "buzzer_speaker",
@@ -450,7 +484,8 @@
     "SPL dB"
    ],
    "salvage_value": "medium",
-   "safety": "Alarm sound level is a safety function—don't substitute a quieter part."
+   "safety": "Alarm sound level is a safety function—don't substitute a quieter part.",
+   "family": "sound"
   },
   {
    "slug": "cable_harness",
@@ -462,7 +497,8 @@
     "length"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "power"
   },
   {
    "slug": "pcb_passive_components",
@@ -474,7 +510,8 @@
     "rating"
    ],
    "salvage_value": "medium",
-   "safety": "Electrolytic capacitors age; recover only from boards from known-good devices."
+   "safety": "Electrolytic capacitors age; recover only from boards from known-good devices.",
+   "family": "boards"
   },
   {
    "slug": "lcd_display",
@@ -488,7 +525,8 @@
     "panel part number"
    ],
    "salvage_value": "high",
-   "safety": "CCFL backlights contain mercury."
+   "safety": "CCFL backlights contain mercury.",
+   "family": "interface"
   },
   {
    "slug": "character_lcd",
@@ -500,7 +538,8 @@
     "backlight"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "interface"
   },
   {
    "slug": "led_7seg_display",
@@ -512,7 +551,8 @@
     "common anode/cathode"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "interface"
   },
   {
    "slug": "ccfl_inverter",
@@ -524,7 +564,8 @@
     "lamp count"
    ],
    "salvage_value": "low",
-   "safety": "~1 kV AC output; lamps contain mercury."
+   "safety": "~1 kV AC output; lamps contain mercury.",
+   "family": "interface"
   },
   {
    "slug": "touchscreen",
@@ -536,7 +577,8 @@
     "controller interface"
    ],
    "salvage_value": "medium",
-   "safety": "Disinfect; glass cuts."
+   "safety": "Disinfect; glass cuts.",
+   "family": "interface"
   },
   {
    "slug": "membrane_keypad",
@@ -548,7 +590,8 @@
     "tail length"
    ],
    "salvage_value": "low",
-   "safety": "Usually model-specific."
+   "safety": "Usually model-specific.",
+   "family": "interface"
   },
   {
    "slug": "push_button",
@@ -560,7 +603,8 @@
     "mounting"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "rotary_encoder",
@@ -572,7 +616,8 @@
     "shaft type"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "potentiometer",
@@ -585,7 +630,8 @@
     "turns"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "interface"
   },
   {
    "slug": "indicator_lamp",
@@ -597,7 +643,8 @@
     "mounting size mm"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "interface"
   },
   {
    "slug": "analog_gauge",
@@ -610,7 +657,8 @@
     "accuracy class"
    ],
    "salvage_value": "medium",
-   "safety": "Mercury sphygmomanometers/thermometers: handle as hazardous waste (Minamata Convention)."
+   "safety": "Mercury sphygmomanometers/thermometers: handle as hazardous waste (Minamata Convention).",
+   "family": "interface"
   },
   {
    "slug": "temperature_sensor",
@@ -623,7 +671,8 @@
     "probe form"
    ],
    "salvage_value": "high",
-   "safety": "Patient temperature probes must be matched to the monitor's curve (e.g. YSI 400)."
+   "safety": "Patient temperature probes must be matched to the monitor's curve (e.g. YSI 400).",
+   "family": "sensors"
   },
   {
    "slug": "thermal_cutout",
@@ -635,7 +684,8 @@
     "rating A"
    ],
    "salvage_value": "high",
-   "safety": "An independent safety cutout—never bypass."
+   "safety": "An independent safety cutout—never bypass.",
+   "family": "thermal"
   },
   {
    "slug": "thermal_fuse",
@@ -646,7 +696,8 @@
     "rating A"
    ],
    "salvage_value": "low",
-   "safety": "Single-use safety device; replace with identical rating."
+   "safety": "Single-use safety device; replace with identical rating.",
+   "family": "thermal"
   },
   {
    "slug": "pressure_sensor",
@@ -659,7 +710,8 @@
     "port size"
    ],
    "salvage_value": "high",
-   "safety": "Re-calibrate after transplant; blood-pressure transducers that touched blood are single-use."
+   "safety": "Re-calibrate after transplant; blood-pressure transducers that touched blood are single-use.",
+   "family": "sensors"
   },
   {
    "slug": "pressure_switch",
@@ -672,7 +724,8 @@
     "port thread"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "flow_sensor",
@@ -685,7 +738,8 @@
     "output"
    ],
    "salvage_value": "medium",
-   "safety": "Patient-circuit flow sensors may be contaminated—disinfect."
+   "safety": "Patient-circuit flow sensors may be contaminated—disinfect.",
+   "family": "sensors"
   },
   {
    "slug": "oxygen_sensor",
@@ -698,7 +752,8 @@
     "expiry/life"
    ],
    "salvage_value": "low",
-   "safety": "Galvanic cells contain lead and KOH electrolyte; expire ~1–2 years."
+   "safety": "Galvanic cells contain lead and KOH electrolyte; expire ~1–2 years.",
+   "family": "sensors"
   },
   {
    "slug": "level_switch",
@@ -710,7 +765,8 @@
     "media"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "photodetector",
@@ -722,7 +778,8 @@
     "active area"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "optical_interrupter",
@@ -734,7 +791,8 @@
     "supply V"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "hall_sensor",
@@ -745,7 +803,8 @@
     "supply V"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "microswitch",
@@ -757,7 +816,8 @@
     "form (SPDT)"
    ],
    "salvage_value": "high",
-   "safety": "Door interlocks (autoclave, centrifuge) are safety-critical."
+   "safety": "Door interlocks (autoclave, centrifuge) are safety-critical.",
+   "family": "electromechanical"
   },
   {
    "slug": "load_cell",
@@ -769,7 +829,8 @@
     "type (beam/S/platform)"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "air_bubble_detector",
@@ -780,7 +841,8 @@
     "sensitivity µL"
    ],
    "salvage_value": "low",
-   "safety": "Safety-critical in infusion; model-specific."
+   "safety": "Safety-critical in infusion; model-specific.",
+   "family": "sensors"
   },
   {
    "slug": "humidity_sensor",
@@ -792,7 +854,8 @@
     "accuracy"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "spo2_probe",
@@ -804,7 +867,8 @@
     "adult/paed/neonate"
    ],
    "salvage_value": "medium",
-   "safety": "Compatibility is technology-specific (Nellcor vs Masimo vs generic); disinfect."
+   "safety": "Compatibility is technology-specific (Nellcor vs Masimo vs generic); disinfect.",
+   "family": "patient"
   },
   {
    "slug": "ecg_cable",
@@ -817,7 +881,8 @@
     "IEC/AHA colours"
    ],
    "salvage_value": "medium",
-   "safety": "Use defibrillation-proof cables on monitors; disinfect."
+   "safety": "Use defibrillation-proof cables on monitors; disinfect.",
+   "family": "patient"
   },
   {
    "slug": "nibp_cuff_hose",
@@ -829,7 +894,8 @@
     "single/double tube"
    ],
    "salvage_value": "medium",
-   "safety": "Disinfect between patients."
+   "safety": "Disinfect between patients.",
+   "family": "patient"
   },
   {
    "slug": "ultrasound_transducer",
@@ -842,7 +908,8 @@
     "element count"
    ],
    "salvage_value": "high",
-   "safety": "Inspect lens for cracks (electrical leakage); high-level disinfection for endocavity."
+   "safety": "Inspect lens for cracks (electrical leakage); high-level disinfection for endocavity.",
+   "family": "sound"
   },
   {
    "slug": "xray_detector",
@@ -854,7 +921,8 @@
     "interface"
    ],
    "salvage_value": "low",
-   "safety": "Very fragile; model-locked."
+   "safety": "Very fragile; model-locked.",
+   "family": "radiation"
   },
   {
    "slug": "doppler_transducer",
@@ -865,7 +933,8 @@
     "connector"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "sound"
   },
   {
    "slug": "stepper_motor",
@@ -881,7 +950,8 @@
     "wires (4/6/8)"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "dc_motor_brushed",
@@ -895,7 +965,8 @@
     "can size"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "bldc_motor",
@@ -909,7 +980,8 @@
     "driver"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "gear_motor",
@@ -922,7 +994,8 @@
     "torque N·m"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "ac_induction_motor",
@@ -936,7 +1009,8 @@
     "mounting"
    ],
    "salvage_value": "medium",
-   "safety": "Heavy; capacitor-run motors need correct capacitor."
+   "safety": "Heavy; capacitor-run motors need correct capacitor.",
+   "family": "electromechanical"
   },
   {
    "slug": "linear_actuator",
@@ -950,7 +1024,8 @@
     "limit switches"
    ],
    "salvage_value": "high",
-   "safety": "Pinch hazard; pairs with control box and hand-set."
+   "safety": "Pinch hazard; pairs with control box and hand-set.",
+   "family": "electromechanical"
   },
   {
    "slug": "solenoid_valve",
@@ -965,7 +1040,8 @@
     "ports (1/8\", 1/4\" BSP)"
    ],
    "salvage_value": "high",
-   "safety": "Oxygen service: must be oxygen-clean (no oil/grease)—fire risk."
+   "safety": "Oxygen service: must be oxygen-clean (no oil/grease)—fire risk.",
+   "family": "electromechanical"
   },
   {
    "slug": "solenoid_actuator",
@@ -978,7 +1054,8 @@
     "duty cycle"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "pinch_valve",
@@ -990,7 +1067,8 @@
     "voltage"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "electromechanical"
   },
   {
    "slug": "piezo_transducer",
@@ -1002,7 +1080,8 @@
     "diameter"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "sound"
   },
   {
    "slug": "peristaltic_pump",
@@ -1016,7 +1095,8 @@
     "mounting"
    ],
    "salvage_value": "high",
-   "safety": "Previous fluid may be biohazardous; replace tubing."
+   "safety": "Previous fluid may be biohazardous; replace tubing.",
+   "family": "fluidics"
   },
   {
    "slug": "diaphragm_liquid_pump",
@@ -1029,7 +1109,8 @@
     "media compatibility"
    ],
    "salvage_value": "high",
-   "safety": "Decontaminate before reuse."
+   "safety": "Decontaminate before reuse.",
+   "family": "fluidics"
   },
   {
    "slug": "circulation_pump",
@@ -1042,7 +1123,8 @@
     "temperature rating"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "syringe_drive",
@@ -1054,7 +1136,8 @@
     "syringe sizes supported"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "precision_syringe_dilutor",
@@ -1066,7 +1149,8 @@
     "valve type"
    ],
    "salvage_value": "medium",
-   "safety": "Reagent residues; biohazard."
+   "safety": "Reagent residues; biohazard.",
+   "family": "fluidics"
   },
   {
    "slug": "tubing",
@@ -1079,7 +1163,8 @@
     "pressure rating"
    ],
    "salvage_value": "low",
-   "safety": "Single-use when patient- or sample-contacting."
+   "safety": "Single-use when patient- or sample-contacting.",
+   "family": "fluidics"
   },
   {
    "slug": "check_valve",
@@ -1091,7 +1176,8 @@
     "material"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "rotary_shear_valve",
@@ -1103,7 +1189,8 @@
     "media"
    ],
    "salvage_value": "low",
-   "safety": "Model-specific in analyzers."
+   "safety": "Model-specific in analyzers.",
+   "family": "fluidics"
   },
   {
    "slug": "sample_probe",
@@ -1116,7 +1203,8 @@
     "level-sense y/n"
    ],
    "salvage_value": "low",
-   "safety": "Sharps + biohazard."
+   "safety": "Sharps + biohazard.",
+   "family": "fluidics"
   },
   {
    "slug": "flow_cell_cuvette",
@@ -1128,7 +1216,8 @@
     "volume"
    ],
    "salvage_value": "low",
-   "safety": "Biohazard; fragile."
+   "safety": "Biohazard; fragile.",
+   "family": "fluidics"
   },
   {
    "slug": "fluid_reservoir",
@@ -1140,7 +1229,8 @@
     "ports"
    ],
    "salvage_value": "low",
-   "safety": "Waste containers are biohazard."
+   "safety": "Waste containers are biohazard.",
+   "family": "fluidics"
   },
   {
    "slug": "liquid_filter",
@@ -1151,7 +1241,8 @@
     "connection"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "oilless_compressor",
@@ -1166,7 +1257,8 @@
     "make/model (Thomas, Gast)"
    ],
    "salvage_value": "high",
-   "safety": "Hot after running; rebuild kits (cups, valves) restore performance."
+   "safety": "Hot after running; rebuild kits (cups, valves) restore performance.",
+   "family": "fluidics"
   },
   {
    "slug": "diaphragm_air_pump",
@@ -1179,7 +1271,8 @@
     "power"
    ],
    "salvage_value": "high",
-   "safety": "Suction pumps: may be contaminated—decontaminate; check overflow protection."
+   "safety": "Suction pumps: may be contaminated—decontaminate; check overflow protection.",
+   "family": "fluidics"
   },
   {
    "slug": "rotary_vane_pump",
@@ -1192,7 +1285,8 @@
     "power"
    ],
    "salvage_value": "medium",
-   "safety": "Oil contaminated with aspirated material in suction units."
+   "safety": "Oil contaminated with aspirated material in suction units.",
+   "family": "fluidics"
   },
   {
    "slug": "blower_turbine",
@@ -1205,7 +1299,8 @@
     "motor type (BLDC)"
    ],
    "salvage_value": "high",
-   "safety": "Inlet filter integrity matters for patient air."
+   "safety": "Inlet filter integrity matters for patient air.",
+   "family": "fluidics"
   },
   {
    "slug": "molecular_sieve_bed",
@@ -1217,7 +1312,8 @@
     "column length"
    ],
    "salvage_value": "low",
-   "safety": "Zeolite dust is irritant; moisture-contaminated sieve is dead."
+   "safety": "Zeolite dust is irritant; moisture-contaminated sieve is dead.",
+   "family": "fluidics"
   },
   {
    "slug": "pressure_regulator",
@@ -1230,7 +1326,8 @@
     "connection (pin-index, DISS, BSP)"
    ],
    "salvage_value": "high",
-   "safety": "Oxygen-clean only; never oil/grease (fire/explosion)."
+   "safety": "Oxygen-clean only; never oil/grease (fire/explosion).",
+   "family": "fluidics"
   },
   {
    "slug": "flowmeter_rotameter",
@@ -1242,7 +1339,8 @@
     "connection"
    ],
    "salvage_value": "high",
-   "safety": "Gas-specific calibration; oxygen-clean."
+   "safety": "Gas-specific calibration; oxygen-clean.",
+   "family": "fluidics"
   },
   {
    "slug": "pressure_relief_valve",
@@ -1254,7 +1352,8 @@
     "gas/steam rating"
    ],
    "salvage_value": "medium",
-   "safety": "Safety-critical—replace, don't adjust, unless certified."
+   "safety": "Safety-critical—replace, don't adjust, unless certified.",
+   "family": "fluidics"
   },
   {
    "slug": "air_tank",
@@ -1265,7 +1364,8 @@
     "pressure rating"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "air_filter",
@@ -1277,7 +1377,8 @@
     "connection"
    ],
    "salvage_value": "low",
-   "safety": "Used filters are potentially infectious."
+   "safety": "Used filters are potentially infectious.",
+   "family": "fluidics"
   },
   {
    "slug": "pneumatic_fittings",
@@ -1289,7 +1390,8 @@
     "material"
    ],
    "salvage_value": "medium",
-   "safety": "Oxygen service requires oxygen-compatible materials."
+   "safety": "Oxygen service requires oxygen-compatible materials.",
+   "family": "fluidics"
   },
   {
    "slug": "vaporizer",
@@ -1301,7 +1403,8 @@
     "range %"
    ],
    "salvage_value": "medium",
-   "safety": "Agent-specific; residual agent; needs calibration."
+   "safety": "Agent-specific; residual agent; needs calibration.",
+   "family": "fluidics"
   },
   {
    "slug": "humidifier_chamber",
@@ -1313,7 +1416,8 @@
     "connections"
    ],
    "salvage_value": "low",
-   "safety": "Infection risk (Legionella, Pseudomonas)."
+   "safety": "Infection risk (Legionella, Pseudomonas).",
+   "family": "fluidics"
   },
   {
    "slug": "collection_jar",
@@ -1324,7 +1428,8 @@
     "overflow protection"
    ],
    "salvage_value": "low",
-   "safety": "Biohazard."
+   "safety": "Biohazard.",
+   "family": "fluidics"
   },
   {
    "slug": "heating_element",
@@ -1337,7 +1442,8 @@
     "resistance Ω"
    ],
    "salvage_value": "high",
-   "safety": "Mains-live; burn hazard; check insulation resistance (≥1 MΩ)."
+   "safety": "Mains-live; burn hazard; check insulation resistance (≥1 MΩ).",
+   "family": "thermal"
   },
   {
    "slug": "radiant_heater",
@@ -1350,7 +1456,8 @@
     "length"
    ],
    "salvage_value": "medium",
-   "safety": "Burns; quartz tubes fragile."
+   "safety": "Burns; quartz tubes fragile.",
+   "family": "thermal"
   },
   {
    "slug": "peltier_module",
@@ -1363,7 +1470,8 @@
     "Qmax W"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "thermal"
   },
   {
    "slug": "refrigeration_compressor",
@@ -1376,7 +1484,8 @@
     "start type"
    ],
    "salvage_value": "medium",
-   "safety": "Refrigerant recovery required; R600a/R290 are flammable."
+   "safety": "Refrigerant recovery required; R600a/R290 are flammable.",
+   "family": "thermal"
   },
   {
    "slug": "heat_exchanger_coil",
@@ -1388,7 +1497,8 @@
     "dimensions"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "thermal"
   },
   {
    "slug": "heat_sink",
@@ -1399,7 +1509,8 @@
     "thermal resistance °C/W"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "thermal"
   },
   {
    "slug": "steam_generator",
@@ -1411,7 +1522,8 @@
     "heater W"
    ],
    "salvage_value": "low",
-   "safety": "Pressure vessel—only reuse with valid pressure test."
+   "safety": "Pressure vessel—only reuse with valid pressure test.",
+   "family": "thermal"
   },
   {
    "slug": "thermal_insulation",
@@ -1422,7 +1534,8 @@
     "thickness"
    ],
    "salvage_value": "low",
-   "safety": "Old units may use asbestos—do not disturb."
+   "safety": "Old units may use asbestos—do not disturb.",
+   "family": "thermal"
   },
   {
    "slug": "led_module",
@@ -1435,7 +1548,8 @@
     "CRI"
    ],
    "salvage_value": "high",
-   "safety": "Blue (450–470 nm) phototherapy LEDs: eye protection."
+   "safety": "Blue (450–470 nm) phototherapy LEDs: eye protection.",
+   "family": "optics"
   },
   {
    "slug": "halogen_lamp",
@@ -1448,7 +1562,8 @@
     "reflector"
    ],
    "salvage_value": "medium",
-   "safety": "Hot; don't touch quartz with fingers."
+   "safety": "Hot; don't touch quartz with fingers.",
+   "family": "optics"
   },
   {
    "slug": "fluorescent_lamp",
@@ -1461,7 +1576,8 @@
     "base"
    ],
    "salvage_value": "low",
-   "safety": "Contains mercury; UV-C damages eyes/skin."
+   "safety": "Contains mercury; UV-C damages eyes/skin.",
+   "family": "optics"
   },
   {
    "slug": "deuterium_tungsten_lamp",
@@ -1473,7 +1589,8 @@
     "hours"
    ],
    "salvage_value": "low",
-   "safety": "Xenon/deuterium: UV and high-voltage ignition."
+   "safety": "Xenon/deuterium: UV and high-voltage ignition.",
+   "family": "optics"
   },
   {
    "slug": "objective_lens",
@@ -1488,7 +1605,8 @@
     "oil/dry"
    ],
    "salvage_value": "high",
-   "safety": "Fungus is common in humid climates—store with desiccant."
+   "safety": "Fungus is common in humid climates—store with desiccant.",
+   "family": "optics"
   },
   {
    "slug": "eyepiece",
@@ -1500,7 +1618,8 @@
     "tube diameter mm"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "optics"
   },
   {
    "slug": "lens_condenser",
@@ -1512,7 +1631,8 @@
     "coating"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "optics"
   },
   {
    "slug": "optical_filter",
@@ -1524,7 +1644,8 @@
     "diameter"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "optics"
   },
   {
    "slug": "mirror_prism",
@@ -1536,7 +1657,8 @@
     "coating"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "optics"
   },
   {
    "slug": "light_guide",
@@ -1548,7 +1670,8 @@
     "connector"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "optics"
   },
   {
    "slug": "image_sensor_camera",
@@ -1560,7 +1683,8 @@
     "interface"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "optics"
   },
   {
    "slug": "laser_diode",
@@ -1572,7 +1696,8 @@
     "class"
    ],
    "salvage_value": "medium",
-   "safety": "Eye hazard (class 3B/4)."
+   "safety": "Eye hazard (class 3B/4).",
+   "family": "optics"
   },
   {
    "slug": "xray_tube",
@@ -1585,7 +1710,8 @@
     "heat units"
    ],
    "salvage_value": "low",
-   "safety": "Ionizing radiation; oil-filled housing; beryllium window—do not abrade. Radiation-regulator rules apply."
+   "safety": "Ionizing radiation; oil-filled housing; beryllium window—do not abrade. Radiation-regulator rules apply.",
+   "family": "radiation"
   },
   {
    "slug": "collimator",
@@ -1597,7 +1723,8 @@
     "shutter type"
    ],
    "salvage_value": "low",
-   "safety": "Contains lead shielding."
+   "safety": "Contains lead shielding.",
+   "family": "radiation"
   },
   {
    "slug": "enclosure",
@@ -1608,7 +1735,8 @@
     "dimensions"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "structure"
   },
   {
    "slug": "chassis_frame",
@@ -1619,7 +1747,8 @@
     "dimensions"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "structure"
   },
   {
    "slug": "casters",
@@ -1632,7 +1761,8 @@
     "load kg"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "structure"
   },
   {
    "slug": "lead_screw",
@@ -1645,7 +1775,8 @@
     "nut type"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "linear_guide",
@@ -1657,7 +1788,8 @@
     "bearing type"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "bearing",
@@ -1669,7 +1801,8 @@
     "seal type"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "belt_gear",
@@ -1682,7 +1815,8 @@
     "material"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "gas_spring",
@@ -1694,7 +1828,8 @@
     "end fittings"
    ],
    "salvage_value": "high",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "articulating_arm",
@@ -1706,7 +1841,8 @@
     "joint type"
    ],
    "salvage_value": "medium",
-   "safety": "Spring-balanced arms store energy—lock before dismantling."
+   "safety": "Spring-balanced arms store energy—lock before dismantling.",
+   "family": "motion"
   },
   {
    "slug": "hinge_latch",
@@ -1717,7 +1853,8 @@
     "size"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "fasteners",
@@ -1730,7 +1867,8 @@
     "material"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "structure"
   },
   {
    "slug": "gasket_seal",
@@ -1742,7 +1880,8 @@
     "temperature rating"
    ],
    "salvage_value": "low",
-   "safety": "Door gaskets on pressure vessels are safety-critical."
+   "safety": "Door gaskets on pressure vessels are safety-critical.",
+   "family": "structure"
   },
   {
    "slug": "pressure_vessel",
@@ -1754,7 +1893,8 @@
     "material"
    ],
    "salvage_value": "low",
-   "safety": "Reuse only with a valid pressure test/certification."
+   "safety": "Reuse only with a valid pressure test/certification.",
+   "family": "structure"
   },
   {
    "slug": "centrifuge_rotor",
@@ -1767,7 +1907,8 @@
     "model compatibility"
    ],
    "salvage_value": "low",
-   "safety": "Never reuse across models or past its rated life—rotor failure is explosive."
+   "safety": "Never reuse across models or past its rated life—rotor failure is explosive.",
+   "family": "motion"
   },
   {
    "slug": "hydraulic_pump_cylinder",
@@ -1779,7 +1920,8 @@
     "oil type"
    ],
    "salvage_value": "medium",
-   "safety": "Pressurised oil."
+   "safety": "Pressurised oil.",
+   "family": "motion"
   },
   {
    "slug": "electrode_pads",
@@ -1791,7 +1933,8 @@
     "expiry"
    ],
    "salvage_value": "low",
-   "safety": "Expired pads are unsafe; single-use."
+   "safety": "Expired pads are unsafe; single-use.",
+   "family": "patient"
   },
   {
    "slug": "recording_paper",
@@ -1803,7 +1946,8 @@
     "grid"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "patient"
   },
   {
    "slug": "reagents",
@@ -1815,7 +1959,8 @@
     "expiry"
    ],
    "salvage_value": "low",
-   "safety": "Chemical hazard (cyanide in some lyse reagents); expired is waste."
+   "safety": "Chemical hazard (cyanide in some lyse reagents); expired is waste.",
+   "family": "patient"
   },
   {
    "slug": "filter_consumable",
@@ -1826,7 +1971,8 @@
     "size"
    ],
    "salvage_value": "low",
-   "safety": "Potentially infectious."
+   "safety": "Potentially infectious.",
+   "family": "patient"
   },
   {
    "slug": "patient_circuit",
@@ -1838,7 +1984,8 @@
     "single/multi-use"
    ],
    "salvage_value": "low",
-   "safety": "Single-use; infection control."
+   "safety": "Single-use; infection control.",
+   "family": "patient"
   },
   {
    "slug": "foot_switch",
@@ -1851,7 +1998,8 @@
     "IP rating (IPX8)"
    ],
    "salvage_value": "high",
-   "safety": "Surgical foot switches must be liquid-proof."
+   "safety": "Surgical foot switches must be liquid-proof.",
+   "family": "electromechanical"
   },
   {
    "slug": "data_logger",
@@ -1863,7 +2011,8 @@
     "alarm thresholds"
    ],
    "salvage_value": "medium",
-   "safety": "Vaccine cold-chain loggers are WHO PQS-qualified."
+   "safety": "Vaccine cold-chain loggers are WHO PQS-qualified.",
+   "family": "sensors"
   },
   {
    "slug": "hour_meter",
@@ -1874,7 +2023,8 @@
     "display type"
    ],
    "salvage_value": "medium",
-   "safety": ""
+   "safety": "",
+   "family": "interface"
   },
   {
    "slug": "muffler",
@@ -1885,7 +2035,8 @@
     "material"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "circuit_breaker",
@@ -1896,7 +2047,8 @@
     "voltage"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "power"
   },
   {
    "slug": "vfd_display",
@@ -1908,7 +2060,8 @@
     "voltage"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "interface"
   },
   {
    "slug": "pole_clamp",
@@ -1918,7 +2071,8 @@
     "pole diameter mm"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "structure"
   },
   {
    "slug": "anti_free_flow_clamp",
@@ -1928,7 +2082,8 @@
     "tubing set"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "drop_sensor",
@@ -1939,7 +2094,8 @@
     "type"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "manual_valve",
@@ -1951,7 +2107,8 @@
     "temperature rating"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "steam_trap",
@@ -1963,7 +2120,8 @@
     "pressure rating"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "fluidics"
   },
   {
    "slug": "brake_resistor",
@@ -1974,7 +2132,8 @@
     "power W"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "power"
   },
   {
    "slug": "rotor_bowl",
@@ -1985,7 +2144,8 @@
     "material"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "motion"
   },
   {
    "slug": "vibration_sensor",
@@ -1996,7 +2156,8 @@
     "connector"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "sensors"
   },
   {
    "slug": "vibration_mount",
@@ -2007,7 +2168,8 @@
     "height mm"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "structure"
   },
   {
    "slug": "equipotential_terminal",
@@ -2017,7 +2179,8 @@
     "thread"
    ],
    "salvage_value": "low",
-   "safety": ""
+   "safety": "",
+   "family": "power"
   }
  ],
  "device_types": [
@@ -9283,6 +9446,68 @@
      "label": "ultrasonic cavitation"
     }
    ]
+  }
+ ],
+ "families": [
+  {
+   "slug": "structure",
+   "name": "Structure and casing"
+  },
+  {
+   "slug": "interface",
+   "name": "User interface"
+  },
+  {
+   "slug": "motion",
+   "name": "Motion and transmission"
+  },
+  {
+   "slug": "power",
+   "name": "Electrical power"
+  },
+  {
+   "slug": "battery",
+   "name": "Batteries"
+  },
+  {
+   "slug": "thermal",
+   "name": "Thermal"
+  },
+  {
+   "slug": "fluidics",
+   "name": "Fluidics: liquid, gas, vacuum"
+  },
+  {
+   "slug": "electromechanical",
+   "name": "Electromechanical"
+  },
+  {
+   "slug": "optics",
+   "name": "Optics and light"
+  },
+  {
+   "slug": "boards",
+   "name": "Control boards"
+  },
+  {
+   "slug": "sensors",
+   "name": "Sensors and transducers"
+  },
+  {
+   "slug": "sound",
+   "name": "Sound and ultrasound"
+  },
+  {
+   "slug": "radiation",
+   "name": "Ionising radiation"
+  },
+  {
+   "slug": "patient",
+   "name": "Consumables and patient contact"
+  },
+  {
+   "slug": "software",
+   "name": "Software and firmware"
   }
  ]
 }

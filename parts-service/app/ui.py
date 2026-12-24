@@ -378,9 +378,9 @@ def _parts_list(_, db, s, tab):
     photos = service.photos_of(db, s)
     out, last = [], None
     for line in data["lines"]:
-        if line["subsystem"] != last:
-            last = line["subsystem"]
-            out.append(H3(last))
+        if line["family"] != last:
+            last = line["family"]
+            out.append(H3(_(f"family_{last}")))
         out.append(_part_card(_, s, line, tab, photos))
     out.append(Details(Summary(_("add_part"), cls="btn"),
         Form(Input(type="hidden", name="tab", value=tab), Input(type="hidden", name="verdict", value="present"),

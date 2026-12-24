@@ -6,6 +6,8 @@ from app import config
 _data = json.loads((config.ROOT / "data" / "generic_bom.json").read_text(encoding="utf-8"))
 CLASSES = {c["slug"]: c for c in _data["part_classes"]}
 TYPES = {t["slug"]: t for t in _data["device_types"]}
+# The top level of the part categories: what a part does (README, "Part categories").
+FAMILIES = [f["slug"] for f in _data["families"]] + ["other"]
 
 
 def class_name(slug: str) -> str:

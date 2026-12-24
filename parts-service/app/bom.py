@@ -10,7 +10,7 @@
 from sqlalchemy import or_, select
 
 from app.db import Evidence, Manual, Part, TeardownSession, DeviceModel
-from app.library import CLASSES, TYPES, class_name
+from app.library import CLASSES, FAMILIES, TYPES, class_name
 
 ORDER = {"confirmed": 0, "manual": 1, "suggested": 2, "generic": 3, "absent": 4}
 
@@ -92,6 +92,7 @@ def build(db, type_slug: str, model_id: str = None, session_id: str = None) -> d
             "part_id": p.id if p else None,
             "class": class_slug,
             "name": (p.name if p else class_name(class_slug)),
+            "family": cls.get("family") or "other",
             "subsystem": (tp or {}).get("subsystem") or cls.get("group") or "other",
             "role": (tp or {}).get("role"),
             "manufacturer": p.manufacturer if p else None,
@@ -121,7 +122,7 @@ def build(db, type_slug: str, model_id: str = None, session_id: str = None) -> d
         lines.append(line(p.class_slug, template.get(p.class_slug), p))
         covered.add(p.class_slug)
     lines += [line(c, tp) for c, tp in template.items() if c not in covered]
-    lines.sort(key=lambda x: (x["subsystem"], ORDER[x["status"]], x["name"].lower()))
+    lines.sort(key=lambda x: (FAMILIES.index(x["family"]), ORDER[x["status"]], x["name"].lower()))
 
     counted = [x for x in lines if x["status"] != "absent"]
     confirmed = sum(x["status"] == "confirmed" for x in counted)

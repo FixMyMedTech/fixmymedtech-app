@@ -1875,6 +1875,149 @@
    ],
    "salvage_value": "medium",
    "safety": ""
+  },
+  {
+   "slug": "muffler",
+   "name": "Muffler / exhaust silencer",
+   "group": "pneumatics",
+   "specs": [
+    "port size",
+    "material"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "circuit_breaker",
+   "name": "Circuit breaker",
+   "group": "power",
+   "specs": [
+    "rated current A",
+    "voltage"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "vfd_display",
+   "name": "Vacuum fluorescent display",
+   "group": "ui",
+   "specs": [
+    "characters",
+    "interface",
+    "voltage"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "pole_clamp",
+   "name": "Pole clamp",
+   "group": "mechanical",
+   "specs": [
+    "pole diameter mm"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "anti_free_flow_clamp",
+   "name": "Anti-free-flow clamp",
+   "group": "mechanical",
+   "specs": [
+    "tubing set"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "drop_sensor",
+   "name": "Drop sensor",
+   "group": "sensors",
+   "specs": [
+    "connector",
+    "type"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "manual_valve",
+   "name": "Manual valve",
+   "group": "fluidics",
+   "specs": [
+    "port size",
+    "material",
+    "temperature rating"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "steam_trap",
+   "name": "Steam trap",
+   "group": "fluidics",
+   "specs": [
+    "type",
+    "port size",
+    "pressure rating"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "brake_resistor",
+   "name": "Brake resistor",
+   "group": "power",
+   "specs": [
+    "resistance ohm",
+    "power W"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "rotor_bowl",
+   "name": "Rotor chamber / bowl",
+   "group": "mechanical",
+   "specs": [
+    "diameter mm",
+    "material"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "vibration_sensor",
+   "name": "Vibration / imbalance sensor",
+   "group": "sensors",
+   "specs": [
+    "type",
+    "connector"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "vibration_mount",
+   "name": "Vibration mount",
+   "group": "mechanical",
+   "specs": [
+    "thread",
+    "height mm"
+   ],
+   "salvage_value": "low",
+   "safety": ""
+  },
+  {
+   "slug": "equipotential_terminal",
+   "name": "Equipotential terminal",
+   "group": "power",
+   "specs": [
+    "thread"
+   ],
+   "salvage_value": "low",
+   "safety": ""
   }
  ],
  "device_types": [
@@ -1893,85 +2036,169 @@
      "part_class": "mains_switch",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "on/off"
+     "role": "on/off",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "motor_capacitor",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "compressor run capacitor"
+     "role": "compressor run capacitor",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "main_controller_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "PSA cycle timing, alarms"
+     "role": "PSA cycle timing, alarms",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "air_filter",
      "qty_hint": "2",
      "subsystem": "pneumatics",
-     "role": "cabinet + compressor inlet filters"
+     "role": "cabinet + compressor inlet filters",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "oilless_compressor",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "pressurise room air (~20 psi)"
+     "role": "pressurise room air (~20 psi)",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "heat_exchanger_coil",
      "qty_hint": "1",
      "subsystem": "thermal",
-     "role": "cool compressed air"
+     "role": "cool compressed air",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "cooling_fan",
      "qty_hint": "1",
      "subsystem": "thermal",
-     "role": "cabinet/compressor cooling"
+     "role": "cabinet/compressor cooling",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "solenoid_valve",
      "qty_hint": "2-4",
      "subsystem": "pneumatics",
-     "role": "switch beds (or rotary valve)"
+     "role": "switch beds (or rotary valve)",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "molecular_sieve_bed",
      "qty_hint": "2",
      "subsystem": "pneumatics",
-     "role": "adsorb N2 (zeolite)"
+     "role": "adsorb N2 (zeolite)",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "air_tank",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "product O2 reservoir"
+     "role": "product O2 reservoir",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_regulator",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "product pressure regulation"
+     "role": "product pressure regulation",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "flowmeter_rotameter",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "set L/min"
+     "role": "set L/min",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "oxygen_sensor",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "OCSI purity check (ultrasonic/galvanic)"
+     "role": "OCSI purity check (ultrasonic/galvanic)",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_relief_valve",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "over-pressure protection"
+     "role": "over-pressure protection",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_switch",
@@ -1983,7 +2210,13 @@
      "part_class": "buzzer_speaker",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "power-fail/low-O2 alarm"
+     "role": "power-fail/low-O2 alarm",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
     },
     {
      "part_class": "battery_nimh",
@@ -2001,7 +2234,153 @@
      "part_class": "hour_meter",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "run-hours"
+     "role": "run-hours",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf"
+      }
+     ]
+    },
+    {
+     "part_class": "muffler",
+     "qty_hint": "0-1",
+     "subsystem": "pneumatics",
+     "role": "muffler / exhaust canister",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "26-28"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "check_valve",
+     "qty_hint": "1+",
+     "subsystem": "pneumatics",
+     "role": "check valves",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "46"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pneumatic_fittings",
+     "qty_hint": "0-1",
+     "subsystem": "pneumatics",
+     "role": "manifold, hose fittings",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "65-69"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "linear_transformer",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "transformer",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "61"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "power_cord",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "line cord",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "80"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "circuit_breaker",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "circuit breaker",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "16"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pressure_sensor",
+     "qty_hint": "0-1",
+     "subsystem": "sensing",
+     "role": "pressure sensor",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "15,81"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "indicator_lamp",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "panel indicator lights",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "83"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "tubing",
+     "qty_hint": "0-1",
+     "subsystem": "consumables",
+     "role": "silicone/PVC tubing",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "86"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cable_harness",
+     "qty_hint": "0-1",
+     "subsystem": "wiring",
+     "role": "main wiring harness",
+     "sources": [
+      {
+       "manual": "Invacare Perfecto2 service manual",
+       "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+       "page": "81"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -2136,6 +2515,21 @@
      "to": "main_controller_board",
      "kind": "signal",
      "label": "pressure status"
+    }
+   ],
+   "validation": [
+    {
+     "manual": "Invacare Perfecto2 service manual",
+     "url": "https://www.dhcare.com/sites/eu/files/csv_migration/product_docs/technical_docs/DTEC003108_perfecto2servicemanual.pdf",
+     "recall": [
+      16,
+      26
+     ],
+     "precision": [
+      16,
+      20
+     ],
+     "checked": "2026-12-24"
     }
    ]
   },
@@ -2409,19 +2803,37 @@
      "part_class": "main_controller_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "SpO2 algorithm"
+     "role": "SpO2 algorithm",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "analog_frontend_board",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "LED drive + photodiode amplification"
+     "role": "LED drive + photodiode amplification",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "spo2_probe",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "finger/ear probe (red 660 nm, IR 940 nm)"
+     "role": "finger/ear probe (red 660 nm, IR 940 nm)",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "lcd_display",
@@ -2433,19 +2845,199 @@
      "part_class": "push_button",
      "qty_hint": "1-3",
      "subsystem": "ui",
-     "role": "controls"
+     "role": "controls",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "buzzer_speaker",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "alarms/beep"
+     "role": "alarms/beep",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "enclosure",
      "qty_hint": "1",
      "subsystem": "structure",
      "role": "housing"
+    },
+    {
+     "part_class": "led_7seg_display",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "digits + 10-segment LED bar",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "battery_sla",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "12 V 1.2 Ah lead acid",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73,82"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "smps_ac_dc",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "power supply (SMPS)",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cooling_fan",
+     "qty_hint": "0-1",
+     "subsystem": "thermal",
+     "role": "fan",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cable_harness",
+     "qty_hint": "0-1",
+     "subsystem": "wiring",
+     "role": "internal cables, ground cable",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "fuse",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "fuse",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "emi_filter",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "ferrite cores",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pole_clamp",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "pole mount clamp",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "equipotential_terminal",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "ground pin terminal",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "indicator_lamp",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "alarm indication antenna / LEDs",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "power_cord",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "power cables",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "73-75"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "mains_inlet_iec",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "AC power connector",
+     "sources": [
+      {
+       "manual": "Nellcor N-550 service manual",
+       "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+       "page": "3"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -2491,6 +3083,21 @@
      "kind": "signal",
      "label": "SpO2, pulse rate"
     }
+   ],
+   "validation": [
+    {
+     "manual": "Nellcor N-550 service manual",
+     "url": "https://ia601900.us.archive.org/10/items/manual_Nellcor_N-550_Service_manual/Nellcor_N-550_Service_manual.pdf",
+     "recall": [
+      5,
+      17
+     ],
+     "precision": [
+      5,
+      8
+     ],
+     "checked": "2026-12-24"
+    }
    ]
   },
   {
@@ -2502,73 +3109,145 @@
      "part_class": "mains_inlet_iec",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "mains entry, fuse, EMI filtering"
+     "role": "mains entry, fuse, EMI filtering",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "smps_ac_dc",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "low-voltage DC rails"
+     "role": "low-voltage DC rails",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "battery_liion",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "backup (or NiMH)"
+     "role": "backup (or NiMH)",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "main_controller_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "rate control, alarms"
+     "role": "rate control, alarms",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "motor_driver_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "stepper driver"
+     "role": "stepper driver",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "stepper_motor",
      "qty_hint": "1",
      "subsystem": "actuation",
-     "role": "drives pumping mechanism"
+     "role": "drives pumping mechanism",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "peristaltic_pump",
      "qty_hint": "1",
      "subsystem": "fluidics",
-     "role": "linear peristaltic fingers / rotary head"
+     "role": "linear peristaltic fingers / rotary head",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_sensor",
      "qty_hint": "1-2",
      "subsystem": "sensing",
-     "role": "upstream/downstream occlusion"
+     "role": "upstream/downstream occlusion",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "air_bubble_detector",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "air-in-line"
+     "role": "air-in-line",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "optical_interrupter",
      "qty_hint": "1-2",
      "subsystem": "sensing",
-     "role": "motor rotation/door"
+     "role": "motor rotation/door",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "microswitch",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "door closed"
+     "role": "door closed",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "lcd_display",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "rate/volume"
+     "role": "rate/volume",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "membrane_keypad",
@@ -2580,13 +3259,145 @@
      "part_class": "buzzer_speaker",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "alarms"
+     "role": "alarms",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf"
+      }
+     ]
     },
     {
      "part_class": "tubing",
      "qty_hint": "1",
      "subsystem": "consumables",
      "role": "IV administration set"
+    },
+    {
+     "part_class": "anti_free_flow_clamp",
+     "qty_hint": "0-1",
+     "subsystem": "fluidics",
+     "role": "anti-free-flow clamp",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "45"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "battery_charger_board",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "power control board",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "45"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "dc_dc_converter",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "DC-DC power board",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "45"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "indicator_lamp",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "alarm lamp board",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "45"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "hall_sensor",
+     "qty_hint": "0-1",
+     "subsystem": "sensing",
+     "role": "hall switch board",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "18,45"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "touchscreen",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "resistive touch layer",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "14"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "push_button",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "HOME / ON-OFF / OPEN keys",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "5"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "drop_sensor",
+     "qty_hint": "0-1",
+     "subsystem": "sensing",
+     "role": "drop sensor",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "7"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "comm_module",
+     "qty_hint": "0-1",
+     "subsystem": "control",
+     "role": "USB/BUS sockets",
+     "sources": [
+      {
+       "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+       "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+       "page": "12-14"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -2686,6 +3497,21 @@
      "kind": "signal",
      "label": "air-in-line alarm"
     }
+   ],
+   "validation": [
+    {
+     "manual": "MEDCAPTAIN SYS-6010 service manual v2.0",
+     "url": "https://cdn.shopify.com/s/files/1/0559/0201/1463/files/SYS-6010_service_manual_V2.0.pdf",
+     "recall": [
+      13,
+      22
+     ],
+     "precision": [
+      13,
+      15
+     ],
+     "checked": "2026-12-24"
+    }
    ]
   },
   {
@@ -2715,37 +3541,73 @@
      "part_class": "main_controller_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "rate control"
+     "role": "rate control",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "motor_driver_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "stepper driver"
+     "role": "stepper driver",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "stepper_motor",
      "qty_hint": "1",
      "subsystem": "actuation",
-     "role": "e.g. NEMA 14/17 or small can-stack"
+     "role": "e.g. NEMA 14/17 or small can-stack",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "belt_gear",
      "qty_hint": "1",
      "subsystem": "actuation",
-     "role": "reduction gearing"
+     "role": "reduction gearing",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "syringe_drive",
      "qty_hint": "1",
      "subsystem": "fluidics",
-     "role": "lead screw + half-nut + plunger clamp"
+     "role": "lead screw + half-nut + plunger clamp",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "linear_guide",
      "qty_hint": "1-2",
      "subsystem": "mechanical",
-     "role": "guide rods"
+     "role": "guide rods",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "potentiometer",
@@ -2781,13 +3643,165 @@
      "part_class": "membrane_keypad",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "entry"
+     "role": "entry",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "buzzer_speaker",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "alarms"
+     "role": "alarms",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf"
+      }
+     ]
+    },
+    {
+     "part_class": "lead_screw",
+     "qty_hint": "0-1",
+     "subsystem": "actuation",
+     "role": "leadscrew assembly",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "bearing",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "bearing clamp / leadscrew bearing brackets",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "optical_interrupter",
+     "qty_hint": "0-1",
+     "subsystem": "sensing",
+     "role": "opto sensors board, size-sensor flags, occlusion slotted disc",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "3-2,3-3,7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "battery_charger_board",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "regulator board assembly",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "linear_transformer",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "AC power transformer",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "power_cord",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "AC power cordset",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-5"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "battery_sla",
+     "qty_hint": "3",
+     "subsystem": "power",
+     "role": "sealed lead acid cells x3",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "1-3,7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cable_harness",
+     "qty_hint": "0-1",
+     "subsystem": "wiring",
+     "role": "opto, mains and battery cable assemblies",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "vfd_display",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "vacuum fluorescent display",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "1-1"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pole_clamp",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "pole clamp assembly",
+     "sources": [
+      {
+       "manual": "Graseby 3100 service manual",
+       "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -2857,6 +3871,21 @@
      "kind": "material",
      "label": "drug"
     }
+   ],
+   "validation": [
+    {
+     "manual": "Graseby 3100 service manual",
+     "url": "https://ia801807.us.archive.org/10/items/manual_Graseby_3100_Syringe_Pump_Service_Manual/Graseby_3100_Syringe_Pump_Service_Manual.pdf",
+     "recall": [
+      8,
+      18
+     ],
+     "precision": [
+      8,
+      16
+     ],
+     "checked": "2026-12-24"
+    }
    ]
   },
   {
@@ -2868,7 +3897,13 @@
      "part_class": "mains_inlet_iec",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "mains entry"
+     "role": "mains entry",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      }
+     ]
     },
     {
      "part_class": "mains_switch",
@@ -2886,7 +3921,17 @@
      "part_class": "diaphragm_air_pump",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "vacuum source (or rotary vane / piston)"
+     "role": "vacuum source (or rotary vane / piston)",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      },
+      {
+       "manual": "Weinmann Accuvac Rescue WM 10600 service instructions",
+       "url": "https://ia801900.us.archive.org/11/items/manual_Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions/Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions.pdf"
+      }
+     ]
     },
     {
      "part_class": "rotary_vane_pump",
@@ -2898,31 +3943,69 @@
      "part_class": "analog_gauge",
      "qty_hint": "1",
      "subsystem": "ui",
-     "role": "vacuum gauge"
+     "role": "vacuum gauge",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_regulator",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "vacuum regulator knob"
+     "role": "vacuum regulator knob",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      }
+     ]
     },
     {
      "part_class": "collection_jar",
      "qty_hint": "1-2",
      "subsystem": "pneumatics",
-     "role": "fluid collection + overflow float"
+     "role": "fluid collection + overflow float",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      },
+      {
+       "manual": "Weinmann Accuvac Rescue WM 10600 service instructions",
+       "url": "https://ia801900.us.archive.org/11/items/manual_Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions/Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions.pdf"
+      }
+     ]
     },
     {
      "part_class": "air_filter",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "hydrophobic bacterial filter"
+     "role": "hydrophobic bacterial filter",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      }
+     ]
     },
     {
      "part_class": "tubing",
      "qty_hint": "1",
      "subsystem": "consumables",
-     "role": "patient tubing"
+     "role": "patient tubing",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf"
+      },
+      {
+       "manual": "Weinmann Accuvac Rescue WM 10600 service instructions",
+       "url": "https://ia801900.us.archive.org/11/items/manual_Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions/Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions.pdf"
+      }
+     ]
     },
     {
      "part_class": "casters",
@@ -2935,6 +4018,160 @@
      "qty_hint": "0-1",
      "subsystem": "ui",
      "role": "foot control"
+    },
+    {
+     "part_class": "membrane_keypad",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "control panel overlay",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pneumatic_fittings",
+     "qty_hint": "0-1",
+     "subsystem": "pneumatics",
+     "role": "bulkhead fitting",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "main_controller_board",
+     "qty_hint": "0-1",
+     "subsystem": "control",
+     "role": "control board DC",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cable_harness",
+     "qty_hint": "0-1",
+     "subsystem": "wiring",
+     "role": "wire harness",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "solenoid_valve",
+     "qty_hint": "0-1",
+     "subsystem": "actuation",
+     "role": "solenoid valve NC",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "smps_ac_dc",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "power supply 115/230 V",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "fuse",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "fuse kit",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "power_cord",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "power cords",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "battery_sla",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "12 V battery (chemistry not stated)",
+     "sources": [
+      {
+       "manual": "Allied/Gomco OptiVac G180 op+service manual",
+       "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+       "page": "12"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "muffler",
+     "qty_hint": "0-1",
+     "subsystem": "pneumatics",
+     "role": "muffler",
+     "sources": [
+      {
+       "manual": "Weinmann Accuvac Rescue WM 10600 service instructions",
+       "url": "https://ia801900.us.archive.org/11/items/manual_Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions/Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions.pdf",
+       "page": "27"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "battery_nimh",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "NiCad power pack",
+     "sources": [
+      {
+       "manual": "Weinmann Accuvac Rescue WM 10600 service instructions",
+       "url": "https://ia801900.us.archive.org/11/items/manual_Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions/Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions.pdf",
+       "page": "27"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -2998,6 +4235,34 @@
      "kind": "signal",
      "label": "vacuum level"
     }
+   ],
+   "validation": [
+    {
+     "manual": "Allied/Gomco OptiVac G180 op+service manual",
+     "url": "https://www.apria.com/hubfs/User%20Manual/Allied_Gomco-OptiVac-G180-Portable-Aspirator_Operation-Service-Manual_09-11-1.pdf",
+     "recall": [
+      7,
+      16
+     ],
+     "precision": [
+      7,
+      12
+     ],
+     "checked": "2026-12-24"
+    },
+    {
+     "manual": "Weinmann Accuvac Rescue WM 10600 service instructions",
+     "url": "https://ia801900.us.archive.org/11/items/manual_Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions/Weinmann_Accuvac_Rescue_Aspirator_WM_10600_Service_and_Repair_Instructions.pdf",
+     "recall": [
+      3,
+      9
+     ],
+     "precision": [
+      3,
+      12
+     ],
+     "checked": "2026-12-24"
+    }
    ]
   },
   {
@@ -3015,7 +4280,13 @@
      "part_class": "relay_contactor",
      "qty_hint": "1-2",
      "subsystem": "power",
-     "role": "heater switching"
+     "role": "heater switching",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "solid_state_relay",
@@ -3039,13 +4310,25 @@
      "part_class": "timer_module",
      "qty_hint": "0-1",
      "subsystem": "control",
-     "role": "simpler models"
+     "role": "simpler models",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "heating_element",
      "qty_hint": "1-3",
      "subsystem": "thermal",
-     "role": "water/steam heating"
+     "role": "water/steam heating",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "steam_generator",
@@ -3057,13 +4340,25 @@
      "part_class": "pressure_vessel",
      "qty_hint": "1",
      "subsystem": "mechanical",
-     "role": "chamber"
+     "role": "chamber",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "gasket_seal",
      "qty_hint": "1",
      "subsystem": "mechanical",
-     "role": "door gasket"
+     "role": "door gasket",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "microswitch",
@@ -3075,7 +4370,13 @@
      "part_class": "temperature_sensor",
      "qty_hint": "1-2",
      "subsystem": "sensing",
-     "role": "PT100 chamber temperature"
+     "role": "PT100 chamber temperature",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_sensor",
@@ -3087,25 +4388,49 @@
      "part_class": "analog_gauge",
      "qty_hint": "0-1",
      "subsystem": "ui",
-     "role": "pressure gauge"
+     "role": "pressure gauge",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "thermal_cutout",
      "qty_hint": "1-2",
      "subsystem": "sensing",
-     "role": "overheat/dry-boil protection"
+     "role": "overheat/dry-boil protection",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "pressure_relief_valve",
      "qty_hint": "1",
      "subsystem": "pneumatics",
-     "role": "safety valve"
+     "role": "safety valve",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "solenoid_valve",
      "qty_hint": "1-4",
      "subsystem": "actuation",
-     "role": "steam exhaust, water fill, air"
+     "role": "steam exhaust, water fill, air",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "diaphragm_liquid_pump",
@@ -3129,7 +4454,13 @@
      "part_class": "level_switch",
      "qty_hint": "1-2",
      "subsystem": "sensing",
-     "role": "water level"
+     "role": "water level",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "character_lcd",
@@ -3148,6 +4479,202 @@
      "qty_hint": "0-1",
      "subsystem": "ui",
      "role": "cycle record"
+    },
+    {
+     "part_class": "heat_exchanger_coil",
+     "qty_hint": "0-1",
+     "subsystem": "thermal",
+     "role": "steam condensing unit",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "manual_valve",
+     "qty_hint": "0-1",
+     "subsystem": "fluidics",
+     "role": "water stop / drain ball / exhaust valve",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "14,16,20"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pneumatic_fittings",
+     "qty_hint": "0-1",
+     "subsystem": "pneumatics",
+     "role": "copper tubing, exhaust line, nipple",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "2,16"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "hinge_latch",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "door assembly, springs, lock",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "15,26-27"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "bearing",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "bronze / spring bearings",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "15,16"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "steam_trap",
+     "qty_hint": "0-1",
+     "subsystem": "fluidics",
+     "role": "steam trap",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "20,21"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "pressure_switch",
+     "qty_hint": "0-1",
+     "subsystem": "sensing",
+     "role": "pressure switch",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "21"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cable_harness",
+     "qty_hint": "0-1",
+     "subsystem": "wiring",
+     "role": "terminal block, wire harness",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "21,28"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "fuse",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "fuse holder",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "21"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "linear_transformer",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "transformer",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "21"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "thermal_insulation",
+     "qty_hint": "0-1",
+     "subsystem": "thermal",
+     "role": "body/back/bottom insulation",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "23"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "indicator_lamp",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "pilot lights",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "25"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "mains_switch",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "switch",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "25"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "data_logger",
+     "qty_hint": "0-1",
+     "subsystem": "control",
+     "role": "temperature recorder",
+     "sources": [
+      {
+       "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+       "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+       "page": "28"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -3235,6 +4762,21 @@
      "kind": "signal",
      "label": "door interlock"
     }
+   ],
+   "validation": [
+    {
+     "manual": "Market Forge STM-E/STM-EL sterilizer manual",
+     "url": "https://www.uvic.ca/medsci/assets/docs/research-facilities/autoclave-market-forge-stm-el-manual.pdf",
+     "recall": [
+      11,
+      25
+     ],
+     "precision": [
+      11,
+      24
+     ],
+     "checked": "2026-12-24"
+    }
    ]
   },
   {
@@ -3246,25 +4788,49 @@
      "part_class": "mains_inlet_iec",
      "qty_hint": "1",
      "subsystem": "power",
-     "role": "mains entry"
+     "role": "mains entry",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "smps_ac_dc",
      "qty_hint": "0-1",
      "subsystem": "power",
-     "role": "logic supply"
+     "role": "logic supply",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "main_controller_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "speed/time control"
+     "role": "speed/time control",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "motor_driver_board",
      "qty_hint": "1",
      "subsystem": "control",
-     "role": "BLDC/inverter or triac speed control"
+     "role": "BLDC/inverter or triac speed control",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "bldc_motor",
@@ -3276,7 +4842,13 @@
      "part_class": "ac_induction_motor",
      "qty_hint": "0-1",
      "subsystem": "actuation",
-     "role": "induction/universal (older)"
+     "role": "induction/universal (older)",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "dc_motor_brushed",
@@ -3288,19 +4860,37 @@
      "part_class": "centrifuge_rotor",
      "qty_hint": "1",
      "subsystem": "mechanical",
-     "role": "rotor/buckets"
+     "role": "rotor/buckets",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "hall_sensor",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "speed sensing"
+     "role": "speed sensing",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "microswitch",
      "qty_hint": "1",
      "subsystem": "sensing",
-     "role": "lid interlock"
+     "role": "lid interlock",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf"
+      }
+     ]
     },
     {
      "part_class": "solenoid_actuator",
@@ -3343,6 +4933,188 @@
      "qty_hint": "0-1",
      "subsystem": "thermal",
      "role": "refrigerated models"
+    },
+    {
+     "part_class": "lcd_display",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "backlit LCD",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-2,3-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "membrane_keypad",
+     "qty_hint": "0-1",
+     "subsystem": "ui",
+     "role": "overlay keypad",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-2"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "gasket_seal",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "gasket",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-3"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "cable_harness",
+     "qty_hint": "0-1",
+     "subsystem": "wiring",
+     "role": "keypad and display cables",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-3"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "brake_resistor",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "brake resistor",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-3"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "hinge_latch",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "latch / AutoLock, hinge",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-3,7-5"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "emi_filter",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "harmonic choke",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-3"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "mains_switch",
+     "qty_hint": "0-1",
+     "subsystem": "power",
+     "role": "power switch",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-4"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "gas_spring",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "gas spring",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-4"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "rotor_bowl",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "bowl",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-5"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "vibration_sensor",
+     "qty_hint": "0-1",
+     "subsystem": "sensing",
+     "role": "accelerometer under sensor cover",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "3-5"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "stepper_motor",
+     "qty_hint": "0-1",
+     "subsystem": "actuation",
+     "role": "latch stepper motor",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "3-5"
+      }
+     ],
+     "added_from_manual": true
+    },
+    {
+     "part_class": "vibration_mount",
+     "qty_hint": "0-1",
+     "subsystem": "mechanical",
+     "role": "AV mount kit",
+     "sources": [
+      {
+       "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+       "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+       "page": "7-6"
+      }
+     ],
+     "added_from_manual": true
     }
    ],
    "flows": [
@@ -3411,6 +5183,21 @@
      "to": "centrifuge_rotor",
      "kind": "material",
      "label": "blood/urine tubes separated"
+    }
+   ],
+   "validation": [
+    {
+     "manual": "Thermo Heraeus Megafuge 8 / Sorvall ST8 service manual",
+     "url": "https://dn710002.ca.archive.org/0/items/manual_Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual/Thermo_Scientific_Heraeus_Megafuge_8_Sorvall_ST8_SL8_Service_Manual.pdf",
+     "recall": [
+      8,
+      21
+     ],
+     "precision": [
+      8,
+      16
+     ],
+     "checked": "2026-12-24"
     }
    ]
   },

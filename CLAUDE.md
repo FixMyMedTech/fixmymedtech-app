@@ -29,7 +29,7 @@ To run outside Docker: `cd backend && uvicorn main:app --reload --port 8888` and
 
 Docs: `cd docs && mkdocs serve`.
 
-The repo has no test suite and no linter config.
+The platform has no test suite and no linter config (only `parts-service/` has a test).
 
 ## Architecture
 
@@ -77,6 +77,10 @@ Browser → (nginx) → backend FastAPI :8888
 - i18n: every user-visible string is a key in `i18n.py` `STRINGS` for `en`, `es` and `fr`. In a page, get the translator with `_ = t(lang)` and call `_("key")`. The language comes from `req.session["lang"]`. When you add a string, add it to all three languages.
 - `features/auth/helper.py` provides the session/token helpers. `UserContextMiddleware` in `main.py` caches `/api/auth/me` in the session for the avatar menu, so refresh those session keys whenever the profile changes.
 - When you embed JSON in a `<script>`, escape it the way `_js_json` in `features/faults/pages/fault_list.py` does.
+
+### Parts & Teardown service (`parts-service/`)
+
+A separate FastAPI + FastHTML app with its own database and `/api/v1` (see its README). The platform only calls that API, from `frontend/features/parts`; never import its code. Test with `cd parts-service && python tests/test_flow.py`. The deploy workflows do not deploy it yet.
 
 ### Deployment
 

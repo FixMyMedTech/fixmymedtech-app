@@ -5,6 +5,7 @@ from starlette.responses import Response
 import features.auth.helper as auth_helper
 import features.auth.api as auth_api
 import features.devices.api as devices_api
+import features.parts.api as parts_api
 
 from components import *
 from features.documents.components import DOCS_CSS, doc_item
@@ -236,6 +237,9 @@ async def get(req, device_id: str):
             # maint_guide_btn,
             cls="report-cta"
         ),
+        A(_("parts.open"), href=f"/device/{device_id}/teardown", cls="btn btn-primary",
+          style="display:block;text-align:center;margin-bottom:14px;")
+        if signed_in and parts_api.enabled() else "",
         # Report fault CTA
         Div(
             Div(

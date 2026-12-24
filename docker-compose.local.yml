@@ -103,12 +103,34 @@ services:
       API_URL: ${API_URL:-http://backend:8888}
       SESSION_SECRET: ${SESSION_SECRET:-dev-local-session-secret}
       SESSION_COOKIE: fmmt_local_session
+      # The Parts & Teardown service (parts-service/). Empty URL = links hidden.
+      PARTS_SERVICE_URL: ${PARTS_SERVICE_URL:-http://parts:8891}
+      PARTS_SERVICE_KEY: ${PARTS_SERVICE_KEY:-fmp_local_dev_key}
       POSTHOG_PROJECT_TOKEN: ${POSTHOG_PROJECT_TOKEN:-}
       POSTHOG_HOST: ${POSTHOG_HOST:-}
     ports:
       - "127.0.0.1:${LOCAL_FRONTEND_PORT:-5003}:5001"
     depends_on:
       - backend
+
+  # Independent service with its own database; the platform only calls its API.
+  parts:
+    build: ./parts-service
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LOCAL_PARTS_PORT:-8891}:8891"
+    environment:
+      STORAGE_DIR: /storage
+      PUBLIC_URL: http://localhost:${LOCAL_PARTS_PORT:-8891}
+      SECRET_KEY: ${PARTS_SECRET_KEY:-dev-local-parts-secret}
+      BOOTSTRAP_API_KEY: ${PARTS_SERVICE_KEY:-fmp_local_dev_key}
+      SIGNUP: ${PARTS_SIGNUP:-open}
+      VISION_SEGMENTER: ${VISION_SEGMENTER:-}
+      VISION_CLASSIFIER: ${VISION_CLASSIFIER:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-6}
+    volumes:
+      - parts-storage:/storage
 
   minio:
     # MinIO no longer publishes images (removed from Docker Hub; quay.io needs
@@ -135,3 +157,4 @@ volumes:
   pg-data:
   minio-data:
   rembg-models:
+  parts-storage:

@@ -1,43 +1,38 @@
-# api.py — backend calls for parts, device types and flow diagrams.
-from urllib.parse import urlencode
+# api.py — client of the Parts & Teardown service (parts-service/, its own app).
+# The platform only holds the service's address and a workspace key; without
+# them every teardown link is hidden.
+import os
 
 import httpx
 
-from config.api import _get, _post, _patch, _delete, _raise, API_URL
+URL = os.getenv("PARTS_SERVICE_URL", "").rstrip("/")
+KEY = os.getenv("PARTS_SERVICE_KEY", "")
 
 
-async def get_types(token: str):
-    return await _get("/api/parts/types", token)
+def enabled() -> bool:
+    return bool(URL and KEY)
 
-async def get_type(token: str, slug: str):
-    return await _get(f"/api/parts/types/{slug}", token)
 
-async def get_classes(token: str):
-    return await _get("/api/parts/classes", token)
-
-async def find_parts(token: str, q: str = "", part_class: str = ""):
-    params = {k: v for k, v in (("q", q), ("part_class", part_class)) if v}
-    return await _get(f"/api/parts/find?{urlencode(params)}", token)
-
-async def get_device_parts(token: str, device_id: str):
-    return await _get(f"/api/devices/{device_id}/parts", token)
-
-async def set_device_type(token: str, device_id: str, slug: str):
-    headers = {"Authorization": f"Bearer {token}"}
-    async with httpx.AsyncClient() as client:
-        r = await client.put(f"{API_URL}/api/devices/{device_id}/device-type",
-                             json={"slug": slug or None}, headers=headers)
-        _raise(r)
+async def _call(method: str, path: str, **kw):
+    async with httpx.AsyncClient(base_url=URL, headers={"Authorization": f"Bearer {KEY}"}, timeout=20) as c:
+        r = await c.request(method, path, **kw)
+        r.raise_for_status()
         return r.json()
 
-async def add_part(token: str, device_id: str, data: dict):
-    return await _post(f"/api/devices/{device_id}/parts", data, token)
 
-async def add_from_template(token: str, device_id: str):
-    return await _post(f"/api/devices/{device_id}/parts/from-template", {}, token)
+async def device_types():
+    return await _call("GET", "/api/v1/device-types")
 
-async def update_part(token: str, device_id: str, part_id: str, data: dict):
-    return await _patch(f"/api/devices/{device_id}/parts/{part_id}", data, token)
 
-async def delete_part(token: str, device_id: str, part_id: str):
-    return await _delete(f"/api/devices/{device_id}/parts/{part_id}", token)
+async def bom(brand: str, model: str):
+    """None when the service doesn't know this model yet."""
+    try:
+        return await _call("GET", "/api/v1/bom", params={"brand": brand, "model": model})
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 404:
+            return None
+        raise
+
+
+async def create_session(data: dict):
+    return await _call("POST", "/api/v1/sessions", json=data)

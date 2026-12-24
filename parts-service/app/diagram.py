@@ -1,26 +1,16 @@
-# components.py — the flow diagram (functional block diagram) and shared bits
-# for the parts pages.
-#
-# The diagram shows how energy, signals and material move between a device's
-# parts. It is drawn in the browser with Mermaid (from the CDN, no build step)
-# from JSON the server embeds; the same script lets the engineer switch the
-# three layers on and off and "trace" a symptom: pick the part that doesn't
-# work and every part upstream of it is highlighted, with an ordered list of
-# the flows to check (sources first, as in the EWH troubleshooting order:
-# power, then inputs, then outputs).
-
+# diagram.py — the flow diagram: how energy, signals and material move between
+# the parts, drawn with Mermaid. Picking the part that doesn't work highlights
+# everything upstream and lists what to check, sources first.
 import json
 
 from fasthtml.common import *
 
+from app.library import TYPES, class_name
+
 KINDS = ("energy", "signal", "material")
 KIND_COLOURS = {"energy": "#C62828", "signal": "#1565C0", "material": "#2E7D32"}
-OUTSIDE_NODES = ("mains", "patient", "room_air", "specimen", "waste", "oxygen_supply", "user",
-                 "iv_bag", "syringe", "test_strip", "surgical_field", "compressed_air", "load",
-                 "handpiece", "image_processor", "specimen_slide")
-SALVAGE_BADGE = {"high": "badge-green", "medium": "badge-amber", "low": "badge-gray"}
 
-PARTS_CSS = """
+FLOW_CSS = """
 .flow-legend { display:flex; flex-wrap:wrap; gap:14px; align-items:center; font-size:.8rem; color:var(--c-text-2); margin-bottom:10px; }
 .flow-legend label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
 .flow-swatch { display:inline-block; width:28px; height:0; border-top-style:solid; vertical-align:middle; }
@@ -34,82 +24,37 @@ PARTS_CSS = """
 .flow-checks ol { padding-left:20px; margin:6px 0 0; }
 .flow-checks li { margin-bottom:4px; }
 .flow-k { display:inline-block; font-size:.68rem; font-weight:600; padding:1px 7px; border-radius:9999px; margin-right:6px; color:#fff; }
-.bom-sub { font-size:.7rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--c-text-3); margin:14px 0 6px; font-family:var(--font-mono); }
-.bom-item { border:1px solid var(--c-border); border-radius:var(--r-md); padding:10px 12px; margin-bottom:8px; background:var(--c-surface); }
-.bom-item summary { cursor:pointer; list-style:none; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.bom-item summary::-webkit-details-marker { display:none; }
-.bom-name { font-weight:600; color:var(--c-text); font-size:.9rem; }
-.bom-meta { font-size:.78rem; color:var(--c-text-3); font-family:var(--font-mono); }
-.bom-form { margin-top:12px; display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
-.bom-form .wide { grid-column:1 / -1; }
-@media (max-width: 640px) { .bom-form { grid-template-columns:1fr; } }
-.type-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
-.type-card { display:block; text-decoration:none; color:inherit; }
-.type-card:hover { border-color:var(--c-primary); }
-.type-name { font-weight:600; color:var(--c-text); margin-bottom:4px; }
-.type-meta { font-size:.78rem; color:var(--c-text-3); }
-.safety-note { background:var(--c-amber-lt); border-radius:var(--r-md); padding:12px 14px; font-size:.84rem; color:var(--c-text); }
-.safety-note ul { margin:6px 0 0; padding-left:18px; }
 """
 
 
 def js_json(value) -> str:
-    """json.dumps that is safe inside <script> (same as faults/fault_list._js_json)."""
+    """json.dumps that is safe inside <script>."""
     return (json.dumps(value, ensure_ascii=False)
             .replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e"))
 
 
-def short_name(name: str) -> str:
-    """'Mains inlet (IEC connector, fuse drawer)' -> 'Mains inlet'."""
-    return (name or "").split(" (")[0].strip() or name
-
-
-def node_label(_, slug: str) -> str:
-    key = f"parts.node_{slug}"
-    label = _(key)
-    return label if label != key else slug.replace("_", " ").capitalize()
-
-
-def flow_diagram(_, device_type: dict, dom_id: str = "flow"):
-    """Interactive flow diagram for a device type's template."""
-    nodes = {}
-    for p in device_type.get("parts", []):
-        pc = p["part_class"]
-        nodes[pc["slug"]] = {"label": short_name(pc["name"]), "outside": False,
-                             "sub": p.get("subsystem")}
-    for f in device_type.get("flows", []):
+def flow_diagram(_, type_slug: str, dom_id: str = "flow"):
+    t = TYPES[type_slug]
+    nodes = {p["part_class"]: {"label": class_name(p["part_class"]).split(" (")[0], "outside": False}
+             for p in t["parts"]}
+    for f in t.get("flows", []):
         for n in (f["from"], f["to"]):
-            if n not in nodes:
-                nodes[n] = {"label": node_label(_, n), "outside": True, "sub": None}
-    data = {
-        "nodes": nodes,
-        "flows": device_type.get("flows", []),
-        "colours": KIND_COLOURS,
-        "t": {k: _(f"parts.kind_{k}") for k in KINDS} | {
-            "checks": _("parts.trace_checks"),
-            "half_split": _("parts.trace_half_split"),
-            "nothing": _("parts.trace_nothing"),
-            "failed": _("parts.diagram_failed"),
-        },
-    }
-    options = [Option(_("parts.trace_none"), value="")] + [
+            nodes.setdefault(n, {"label": n.replace("_", " ").capitalize(), "outside": True})
+    used = {n for f in t.get("flows", []) for n in (f["from"], f["to"])}
+    data = {"nodes": nodes, "flows": t.get("flows", []), "colours": KIND_COLOURS,
+            "t": {k: _(f"kind_{k}") for k in KINDS} | {
+                "checks": _("trace_checks"), "half_split": _("trace_half_split"),
+                "nothing": _("trace_nothing"), "failed": _("diagram_failed")}}
+    options = [Option(_("trace_none"), value="")] + [
         Option(v["label"], value=k)
-        for k, v in sorted(nodes.items(), key=lambda kv: kv[1]["label"].lower())
-    ]
+        for k, v in sorted(nodes.items(), key=lambda kv: kv[1]["label"].lower()) if k in used]
     return Div(
-        Div(
-            *[Label(Input(type="checkbox", checked=True, data_kind=k, cls=f"{dom_id}-kind"),
-                    Span(cls=f"flow-swatch {k}"), _(f"parts.kind_{k}")) for k in KINDS],
-            Label(Input(type="checkbox", checked=True, id=f"{dom_id}-labels"), _("parts.show_labels")),
-            cls="flow-legend",
-        ),
-        Div(
-            Label(_("parts.trace_label"), fr=f"{dom_id}-trace", cls="label", style="margin:0;"),
-            Select(*options, id=f"{dom_id}-trace", cls="input", style="max-width:280px;"),
-            cls="flow-tools",
-        ),
-        Div(P(_("parts.diagram_loading"), style="color:var(--c-text-3);font-size:.85rem;"),
-            id=f"{dom_id}-canvas", cls="flow-canvas"),
+        Div(*[Label(Input(type="checkbox", checked=True, data_kind=k, cls=f"{dom_id}-kind"),
+                    Span(cls=f"flow-swatch {k}"), _(f"kind_{k}")) for k in KINDS],
+            Label(Input(type="checkbox", id=f"{dom_id}-labels"), _("show_labels")), cls="flow-legend"),
+        Div(Label(_("trace_label"), fr=f"{dom_id}-trace"), Select(*options, id=f"{dom_id}-trace"),
+            cls="flow-tools"),
+        Div(id=f"{dom_id}-canvas", cls="flow-canvas"),
         Div(id=f"{dom_id}-checks", cls="flow-checks"),
         Script(f"window.__fmmFlow = window.__fmmFlow || {{}}; window.__fmmFlow[{js_json(dom_id)}] = {js_json(data)};"),
         Script(FLOW_JS.replace("__DOM_ID__", json.dumps(dom_id)), type="module"),
@@ -153,7 +98,8 @@ async function render() {
   const used = new Set();
   edges.forEach(f => { used.add(f.from); used.add(f.to); });
   if (focus) used.add(focus);
-  const lines = ['flowchart LR'];
+  // Top to bottom on a phone, left to right on a wide screen.
+  const lines = [canvas.clientWidth < 700 ? 'flowchart TB' : 'flowchart LR'];
   used.forEach(n => {
     const nd = D.nodes[n] || { label: n, outside: true };
     lines.push(nd.outside ? `${nid(n)}(["${esc(nd.label)}"])` : `${nid(n)}["${esc(nd.label)}"]`);
@@ -189,9 +135,15 @@ async function render() {
     const el = canvas.querySelector('svg');
     const vb = el && el.viewBox && el.viewBox.baseVal;
     if (vb && vb.width) {
+      // Fit the card when the text stays readable (at least 60%), else scroll.
+      const scale = Math.max(0.6, Math.min(1, (canvas.clientWidth - 24) / vb.width));
       el.style.maxWidth = 'none';
-      el.style.width = vb.width + 'px';
-      el.style.height = vb.height + 'px';
+      el.style.width = (vb.width * scale) + 'px';
+      el.style.height = (vb.height * scale) + 'px';
+      // Bring the part that fails (or the middle of the drawing) into view.
+      const hit = canvas.querySelector('.node.focus') || el;
+      const a = hit.getBoundingClientRect(), b = canvas.getBoundingClientRect();
+      canvas.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2);
     }
   } catch (err) {
     canvas.textContent = D.t.failed;
@@ -229,44 +181,3 @@ labelsBox.addEventListener('change', render);
 trace.addEventListener('change', render);
 render();
 """
-
-
-def generic_bom_table(_, device_type: dict):
-    """The generic bill of materials, grouped by subsystem."""
-    groups = {}
-    for p in device_type.get("parts", []):
-        groups.setdefault(p.get("subsystem") or "other", []).append(p)
-    rows = []
-    for sub, parts in groups.items():
-        rows.append(Tr(Td(subsystem_label(_, sub), colspan="5", cls="bom-sub",
-                          style="background:var(--c-bg-2);")))
-        for p in parts:
-            pc = p["part_class"]
-            rows.append(Tr(
-                Td(Div(pc["name"], style="font-weight:500;color:var(--c-text);"),
-                   Div(", ".join(pc.get("specs") or []), cls="bom-meta") if pc.get("specs") else ""),
-                Td(p.get("role") or ""),
-                Td(p.get("qty_hint") or ""),
-                Td(Span(_(f"parts.salvage_{pc.get('salvage_value', 'medium')}"),
-                        cls=f"badge {SALVAGE_BADGE.get(pc.get('salvage_value'), 'badge-gray')}")),
-                Td(pc.get("safety") or "", style="font-size:.78rem;"),
-            ))
-    return Div(Table(
-        Thead(Tr(Th(_("parts.col_part")), Th(_("parts.col_role")), Th(_("parts.col_qty")),
-                 Th(_("parts.col_salvage")), Th(_("parts.col_safety")))),
-        Tbody(*rows),
-    ), cls="table-wrap")
-
-
-def subsystem_label(_, sub: str) -> str:
-    key = f"parts.sub_{sub}"
-    label = _(key)
-    return label if label != key else sub.replace("_", " ").capitalize()
-
-
-def safety_note(_):
-    return Div(
-        Strong(_("parts.safety_title")),
-        Ul(*[Li(_(f"parts.safety_{i}")) for i in range(1, 6)]),
-        cls="safety-note",
-    )

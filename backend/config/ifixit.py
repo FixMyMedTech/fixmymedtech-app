@@ -4,12 +4,15 @@ On iFixit, manuals and guides are PDFs attached to a device page ("wiki" in
 the CATEGORY namespace, e.g. "Mindray Accutorr 3"). Searching by manufacturer
 and model finds those pages; each page lists its documents.
 
-Reading needs no account. Results are cached in memory for a day so repeated
+Reading needs an API key from 1 January 2027 (create one at
+https://www.ifixit.com/User/api_keys). Results are cached in memory for a day so repeated
 searches (registration, device page, library) don't hit iFixit every time.
 
 Configuration (environment variables):
 
 * ``IFIXIT_API_URL`` — defaults to https://www.ifixit.com/api/2.0.
+* ``IFIXIT_API_KEY`` — sent as a bearer token. Without it, iFixit refuses
+  requests from 2027 on.
 """
 
 import asyncio
@@ -23,6 +26,7 @@ import httpx
 
 API_URL = os.getenv("IFIXIT_API_URL", "https://www.ifixit.com/api/2.0").rstrip("/")
 SITE_URL = "https://www.ifixit.com"
+API_KEY = os.getenv("IFIXIT_API_KEY", "").strip()
 CACHE_TTL = 24 * 3600
 MAX_PAGES = 6          # device pages fetched per search
 _cache: dict[str, tuple[float, object]] = {}
@@ -33,8 +37,10 @@ async def _get_json(path: str, params: Optional[dict] = None):
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < CACHE_TTL:
         return hit[1]
-    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0),
-                                 headers={"User-Agent": "FixMyMedTech (+https://fixmymedtech.org)"}) as client:
+    headers = {"User-Agent": "FixMyMedTech (+https://fixmymedtech.org)"}
+    if API_KEY:
+        headers["Authorization"] = f"Bearer {API_KEY}"
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0), headers=headers) as client:
         r = await client.get(API_URL + path, params=params)
     if r.status_code == 404:
         data = None
